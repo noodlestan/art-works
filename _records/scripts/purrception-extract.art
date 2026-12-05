@@ -1,9 +1,0 @@
-# Module
-
-## Package Script Set: Purrception Extract
-
-**Scripts:**
-
-- Package Script: Extract
-  - Purpose: Extract resources
-  - Command: `tsx scripts/extract.ts`

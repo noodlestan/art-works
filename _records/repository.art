@@ -30,22 +30,11 @@
 
 **PackageFile:** package.json
 
-**Dependencies:**
+**Dependency Set:**
 
-- Runtime:
-  - TBD
-- Dev:
-  - TBD
-
-**Scripts:**
-
-- Package Script Set: Root Lifecycle
-
-**Scaffolders:**
-
-- Scaffolder Skeleton: Project Skeleton
-- Scaffolder Files: Project README
-- Scaffolder Files: Project Package Json
-- Scaffolder Files: Project Lefthook
+- Dependency Set: Root Tools
+- Dependency Set: Root TS
+- Dependency Set: Root Lint
+- Dependency Set: Root Vite
 
 **License:** License: Noodlestan 2026 MIT

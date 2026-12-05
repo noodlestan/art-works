@@ -53,7 +53,7 @@
     "ci": "npm run lint && npm run build && npm run test:unit && npm run test:integration"
   },
   "dependencies": {
-    "@art-lib/config": "0.0.1",
+    "@art-lib/config": "0.0.2",
     "@art-lib/fs-records": "0.0.3",
     "@art-lib/logger": "0.0.4",
     "@art-lib/operations": "0.0.3",

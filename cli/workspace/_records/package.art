@@ -1,69 +1,5 @@
 # Module
 
-## Package Dependency: Art Lib FS Records
-
-**Canonical Name:** `@art-lib/fs-records`
-
-**Purpose:** Generic record read/write modules for Art MD record files.
-
-**Version:** `0.0.3`
-
-## Package Dependency: Commander
-
-**Canonical Name:** `commander`
-
-**Purpose:** CLI framework for argument parsing and command routing.
-
-**Version:** `12.0.0`
-
-## Package Dependency: Simple Git
-
-**Canonical Name:** `simple-git`
-
-**Purpose:** Git operations library for status, push, clone, branch commands.
-
-**Version:** `4.0.2`
-
-## Package Dependency: ESBuild
-
-**Canonical Name:** `esbuild`
-
-**Purpose:** Workspace configs are expressed in `.mts` modules and need to be compiled by CLI.
-
-**Version:** `0.28.2`
-
-## Package Dependency: Art Lib Config
-
-**Canonical Name:** `@art-lib/config`
-
-**Purpose:** Typed config loading with bundle-at-runtime compilation and content-hash cache.
-
-**Version:** `0.0.1`
-
-## Package Dependency: Art Lib Logger
-
-**Canonical Name:** `@art-lib/logger`
-
-**Purpose:** Buffering logger with quiet and verbose modes, an injected formatter, and an injectable log writer.
-
-**Version:** `0.0.1`
-
-## Package Dependency: Art JS Records
-
-**Canonical Name:** `@art-js/records`
-
-**Purpose:** Record identity, discovery, extraction, update and serialisation for Markdown documents.
-
-**Version:** `0.1.0`
-
-## Package Dependency: Art MD Codec
-
-**Canonical Name:** `@art-md/codec`
-
-**Purpose:** Configurable Art MD codec: parse and serialize Art MD.
-
-**Version:** `0.0.3`
-
 ## Package: Art Workspace Cli
 
 **Purpose:** Operate and monitor multi-repository development environments.
@@ -117,29 +53,9 @@
 
 **PackageFile:** `package.json`
 
-**Dependencies:**
+**Dependency Set:**
 
-- Runtime:
-  - Package Dependency: Art Lib FS Records
-  - Package Dependency: Art Lib Config
-  - Package Dependency: Art Lib Logger
-  - Package Dependency: Art JS Records
-  - Package Dependency: Art MD Codec
-  - Package Dependency: Commander
-  - Package Dependency: Simple Git
-  - Package Dependency: ESBuild
-
-- Dev:
-  - Package Dependency Set: CLI Development
-
-**Scripts:**
-
-- Package Script Set: CLI Build
-- Package Script Set: Common Scripts
-
-**Scaffolders:**
-
-- Scaffolder Skeleton: CLI Package
-- Scaffolder Skeleton: Package Common
+- Dependency Set: Commander CLI
+- Dependency Set: Noodlestan CLI
 
 **License:** License: Noodlestan 2026 MIT
