@@ -17,9 +17,22 @@
   },
   "private": true,
   "engines": {
-    "node": ">=22"
+    "node": "^24.0.0",
+    "npm": "^11.12.1"
   },
-  "packageManager": "npm@10.2.3",
+  "devEngines": {
+    "runtime": {
+      "name": "node",
+      "version": "^24.0.0",
+      "onFail": "error"
+    },
+    "packageManager": {
+      "name": "npm",
+      "version": "^11.12.1",
+      "onFail": "error"
+    }
+  },
+  "packageManager": "npm@11.12.1",
   "workspaces": [
     "cli/**"
   ],
