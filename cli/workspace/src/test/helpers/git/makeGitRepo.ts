@@ -20,7 +20,7 @@ export async function makeGitRepo(
 	const dir = opts?.dir ?? makeTempDir(tempDirs);
 	mkdirSync(dir, { recursive: true });
 	const git = simpleGit(dir);
-	await git.init();
+	await git.raw(['init', '--initial-branch=main']);
 	await git.addConfig('user.email', 'test@example.com');
 	await git.addConfig('user.name', 'Test');
 	if (opts?.commit) {

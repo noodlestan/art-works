@@ -11,6 +11,6 @@ export async function makeGitBareRepo(
 	const dir = makeTempDir(tempDirs);
 	mkdirSync(dir, { recursive: true });
 	const git = simpleGit(dir);
-	await git.init(true);
+	await git.raw(['init', '--bare', '--initial-branch=main']);
 	return { git, dir };
 }
