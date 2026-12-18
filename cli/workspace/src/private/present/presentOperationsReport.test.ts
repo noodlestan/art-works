@@ -3,7 +3,7 @@ import {
 	createOperationFailure,
 	createOperationSuccess,
 } from '@art-lib/operations';
-import { createOperationsLogMock } from '@art-lib/operations/test/helpers/log/createOperationsLogMock';
+import { createOperationsLogMock } from '@art-lib/operations/test-helpers/log/createOperationsLogMock.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createWorkspaceContextMock } from '../../test/helpers/context/createWorkspaceContextMock.js';

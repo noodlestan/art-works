@@ -1,6 +1,6 @@
 import { createFSRecordsAdapter } from '@art-lib/fs-records';
-import { createLoggerMock } from '@art-lib/logger/test/helpers/logger/createLoggerMock';
-import { createOperationsLogMock } from '@art-lib/operations/test/helpers/log/createOperationsLogMock';
+import { createLoggerMock } from '@art-lib/logger/test-helpers/logger/createLoggerMock.js';
+import { createOperationsLogMock } from '@art-lib/operations/test-helpers/log/createOperationsLogMock.js';
 import { createArtCodec } from '@art-md/codec';
 
 import {

@@ -1,7 +1,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
-import { createOperationsLogMock } from '@art-lib/operations/test/helpers/log/createOperationsLogMock';
+import { createOperationsLogMock } from '@art-lib/operations/test-helpers/log/createOperationsLogMock.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { makeTempDir } from '../../test/helpers/tempDirs/makeTempDir.js';
