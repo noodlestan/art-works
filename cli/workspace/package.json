@@ -57,8 +57,9 @@
     "@art-lib/fs-records": "0.0.4",
     "@art-lib/logger": "0.0.5",
     "@art-lib/operations": "0.0.4",
-    "@art-js/records": "0.1.0",
-    "@art-md/codec": "0.0.3",
+    "@art-js/records": "0.2.1",
+    "@art-md/codec": "0.0.7",
+    "@art-md/primitives": "0.0.9",
     "commander": "12.0.0",
     "esbuild": "0.28.2",
     "simple-git": "4.0.2"

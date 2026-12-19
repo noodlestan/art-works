@@ -5,6 +5,7 @@
 ### Changed
 
 - **Dependencies** – Use `@art-lib/logger` 0.0.5, `@art-lib/operations` 0.0.4, and `@art-lib/fs-records` 0.0.4; test helpers are now imported from the renamed `./test-helpers/*` subpaths.
+- Use `@art-md/codec` 0.0.7 and `@art-js/records` 0.2.1, with an explicit `@art-md/primitives` 0.0.9 dependency.
 
 ## 0.3.2
 

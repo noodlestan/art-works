@@ -39,11 +39,10 @@ export async function loadCheckoutRecords(
 						console.warn('checkout record with empty name, skipped');
 						return null;
 					}
-					const repository = recordHandle.repository
-						? String(recordHandle.repository).trim()
-						: undefined;
-					const location = recordHandle.location ? String(recordHandle.location).trim() : '';
-					const branch = recordHandle.branch ? String(recordHandle.branch).trim() : 'main';
+					const repositoryText = recordHandle.getFieldText('repository')?.trim();
+					const repository = repositoryText || undefined;
+					const location = recordHandle.getFieldText('location')?.trim() ?? '';
+					const branch = recordHandle.getFieldText('branch')?.trim() || 'main';
 					const record: CheckoutRecord = {
 						name,
 						repository,
