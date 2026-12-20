@@ -74,4 +74,4 @@ This package is meant for use in Node.js environments. The entry point is built 
 
 Copyright (c) 2026 [Noodlestan](https://noodlestan.org/).
 
-Published under a [MIT license](https://noodlestan.mit-license.org/).
+Published under an [MIT license](https://noodlestan.mit-license.org/).
