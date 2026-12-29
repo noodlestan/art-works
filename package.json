@@ -1,7 +1,7 @@
 {
   "name": "noodlestan/art-works",
   "version": "0.0.1",
-  "description": "Tools for discovering projects, managing knowledge and context resources, and operating across multiple checkouts: cloning, visualizing, synchronizing, and executing commands.",
+  "description": "Monorepo containing the Art Works roadmap, orchestration source code, and their backlogs.",
   "keywords": [
     "art",
     "agent-workflows",
@@ -9,7 +9,7 @@
     "multi-repository",
     "git"
   ],
-  "author": "Noodlestan",
+  "author": "Noodlestan Collective",
   "license": "MIT",
   "repository": {
     "type": "git",
