@@ -48,7 +48,7 @@
     "ci": "npm run ci:root && turbo run ci"
   },
   "devDependencies": {
-    "@noodlestan/conventions-typescript": "0.1.0",
+    "@noodlestan/conventions-typescript": "0.2.0",
     "@noodlestan/conventions-unit-tests": "0.1.0",
     "@noodlestan/esbuild": "0.1.1",
     "@noodlestan/eslint-config": "0.0.9",
