@@ -145,7 +145,7 @@ Complete the workspace CLI across 3 phases: establish the CLI baseline, implemen
 | 3     | Plan: Make Art Workspace Cli work from global install `_backlog/1-done/plan-art-work-cli-global-install/plan.md`             | `DONE`     |
 | 3     | Plan: Optimize Tests and Update Knowledge `_backlog/4-next/plan-optimize-tests-update-knowledge/plan.md`                     | `DRAFT`    |
 | 3     | Plan: Add Config Cache `_backlog/0-archive/2026-10-13-plan-add-config-cache/plan.md`                                         | `ARCHIVED` |
-| 3     | Plan: Fix Checkout Records Path `_backlog/6-plan/plan-fix-checkout-records-path/plan.md`                                     | `DRAFT`    |
+| 3     | Plan: Fix Checkout Records Path `_backlog/1-done/plan-fix-checkout-records-path/plan.md`                                     | `DONE`     |
 | -     |                                                                                                                              |            |
 | 4     | Plan: Replace Repo Command                                                                                                   | (create)   |
 | 4     | Plan: Replace Clone Command                                                                                                  | (create)   |

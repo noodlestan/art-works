@@ -2,7 +2,7 @@
 
 **ID:** `fix-checkout-records-path`
 
-**Status:** `DRAFT`
+**Status:** `DONE`
 
 **Template:** `$DOMAINS/plans/templates/plan.tart`
 
@@ -107,17 +107,17 @@ Execution occurs from `$WORKSPACE/`; code, tests, docs, and knowledge changes ha
 
 ## Items:
 
-| Iteration / Instructions              | Status  |
-| ------------------------------------- | ------- |
-| Iteration: Add Checkout Records Path  | `DRAFT` |
-| Iteration: Purge Dead Template Config | `DRAFT` |
-| Iteration: Update Config Knowledge    | `DRAFT` |
+| Iteration / Instructions              | Status |
+| ------------------------------------- | ------ |
+| Iteration: Add Checkout Records Path  | `DONE` |
+| Iteration: Purge Dead Template Config | `DONE` |
+| Iteration: Update Config Knowledge    | `DONE` |
 
 ### Iteration: Add Checkout Records Path
 
 **Id:** `add-checkout-records-path`
 
-**Status:** `DRAFT`
+**Status:** `DONE`
 
 **Purpose:** Give the CLI an explicit, configurable directory for checkout record files and write new records there instead of the store root.
 
@@ -161,9 +161,9 @@ After executing:
 
 #### Commits:
 
-| ID                          | Repository / Checkout / Branch  | Policy   | Hash  | Status        |
-| --------------------------- | ------------------------------- | -------- | ----- | ------------- |
-| `add-checkout-records-path` | Art Works / `$PROJECT` / `main` | `NOPUSH` | (TBD) | `PLACEHOLDER` |
+| ID                          | Repository / Checkout / Branch  | Policy   | Hash    | Status      |
+| --------------------------- | ------------------------------- | -------- | ------- | ----------- |
+| `add-checkout-records-path` | Art Works / `$PROJECT` / `main` | `NOPUSH` | 55327ad | `COMMITTED` |
 
 ##### Commit: `add-checkout-records-path`
 
@@ -183,7 +183,7 @@ fix(workspace-cli): Store checkout records under data.checkoutRecordsPath.
 
 **Id:** `purge-dead-template-config`
 
-**Status:** `DRAFT`
+**Status:** `DONE`
 
 **Purpose:** Remove the unused `data.template` option so config, docs, and tests stop advertising a feature the CLI does not implement.
 
@@ -220,9 +220,9 @@ After executing:
 
 #### Commits:
 
-| ID                           | Repository / Checkout / Branch  | Policy   | Hash  | Status        |
-| ---------------------------- | ------------------------------- | -------- | ----- | ------------- |
-| `purge-dead-template-config` | Art Works / `$PROJECT` / `main` | `NOPUSH` | (TBD) | `PLACEHOLDER` |
+| ID                           | Repository / Checkout / Branch  | Policy   | Hash    | Status      |
+| ---------------------------- | ------------------------------- | -------- | ------- | ----------- |
+| `purge-dead-template-config` | Art Works / `$PROJECT` / `main` | `NOPUSH` | 419c4ab | `COMMITTED` |
 
 ##### Commit: `purge-dead-template-config`
 
@@ -241,7 +241,7 @@ refactor(workspace-cli): Purge dead data.template config.
 
 **Id:** `update-config-knowledge`
 
-**Status:** `DRAFT`
+**Status:** `DONE`
 
 **Purpose:** Make docs and knowledge describe the current config shape and record-writing path, with no references to the removed template option.
 
@@ -279,9 +279,9 @@ After executing:
 
 #### Commits:
 
-| ID                        | Repository / Checkout / Branch  | Policy   | Hash  | Status        |
-| ------------------------- | ------------------------------- | -------- | ----- | ------------- |
-| `update-config-knowledge` | Art Works / `$PROJECT` / `main` | `NOPUSH` | (TBD) | `PLACEHOLDER` |
+| ID                        | Repository / Checkout / Branch  | Policy   | Hash    | Status      |
+| ------------------------- | ------------------------------- | -------- | ------- | ----------- |
+| `update-config-knowledge` | Art Works / `$PROJECT` / `main` | `NOPUSH` | f1749db | `COMMITTED` |
 
 ##### Commit: `update-config-knowledge`
 
@@ -302,7 +302,7 @@ docs(workspace-cli): Update config knowledge for checkout records path.
 
 ### Next
 
-Execute iteration `add-checkout-records-path`, then `purge-dead-template-config`, then `update-config-knowledge`.
+Plan complete. Follow-ups in the Coordination section cover updating the workspace manifest with a new CLI release and publishing the package.
 
 ### Blockers
 
@@ -334,7 +334,8 @@ Execute iteration `add-checkout-records-path`, then `purge-dead-template-config`
 ### Evidence
 
 - `clone "art md"` in a fresh temp workspace creates `_records/art-md-checkout.art` and no `_records/checkouts/` directory.
-- `grep -rn "\.template" src --include="*.ts" | grep -v "\.test\.ts"` returns only `src/config/defineConfig.ts:11`, proving no code reads the template.
+- After the fix, `clone "art md"` in a fresh temp workspace (with or without an explicit `checkoutRecordsPath`) creates `_records/checkouts/art-md-checkout.art` and no `_records/art-md-checkout.art`.
+- `grep -rn "\.template" src --include="*.ts" | grep -v "\.test\.ts"` returned only `src/config/defineConfig.ts:11` before the purge, proving no code read the template.
 - The workspace `.gitignore` ignores `_records/checkouts`; existing workspace checkout records live at `_records/checkouts/*-checkout.art`.
 
 ### Findings
@@ -345,6 +346,7 @@ Execute iteration `add-checkout-records-path`, then `purge-dead-template-config`
 - Commit `102e828` repurposed `checkouts.path` from the checkout records directory to the clone destination and moved `makeCheckoutFilename` onto `data.store.basePath`, introducing the regression.
 - `$WORKSPACE/_records/checkouts/` already holds the workspace checkout records; only `workspace.art` sits at `_records/` root.
 - `checkouts/management/_backlog/3-now/plan-migrate-planning-to-own-repos/plan.md` records the same defect as a workspace-cli follow-up.
+- **Gitignore filtering interacts with the checkout records directory** — `data.store.patterns[].gitignore` defaults to `true`; because checkout records are intended to be gitignored, `loadCheckoutRecords` only discovers them when the store pattern sets `gitignore: false` (the workspace manifest does). The `runSanity.test.ts` fixture `.gitignore` was anchored to `/checkouts/` so `_records/checkouts/` remains discoverable; the caveat is documented in the config docs.
 
 ### Decisions
 

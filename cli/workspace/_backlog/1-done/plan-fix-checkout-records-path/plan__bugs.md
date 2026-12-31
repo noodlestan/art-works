@@ -90,4 +90,4 @@ Record contents:
 
 **Follow Ups:** Update `$WORKSPACE/.art-workspace.mts` (remove `template`, optionally declare `checkoutRecordsPath`) when the workspace upgrades to the new `@art-works/workspace-cli` version; publish the new package version. Retire or update `.agents/domains/workspaces/templates/checkout.art.njk` and its domain listings if the template is no longer needed.
 
-**Commit.id:** `add-checkout-records-path`
+**Commit.id:** `add-checkout-records-path` (`55327ad`)
