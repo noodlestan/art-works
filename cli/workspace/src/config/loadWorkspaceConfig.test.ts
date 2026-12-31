@@ -33,7 +33,6 @@ const SOME_CONFIG = JSON.stringify({
 	data: {
 		store: { basePath: 'store-path', patterns: [] },
 		checkoutRecordsPath: 'checkout-records-path',
-		template: 'checkouts-template',
 	},
 	discover: { records: { paths: [{ base: '.', pattern: '*.art' }] } },
 });
@@ -44,7 +43,6 @@ const CHANGED_CONFIG = JSON.stringify({
 	data: {
 		store: { basePath: 'store-path', patterns: [] },
 		checkoutRecordsPath: 'checkout-records-path',
-		template: 'checkouts-template',
 	},
 	discover: { records: { paths: [{ base: '.', pattern: '*.art' }] } },
 });
@@ -81,7 +79,6 @@ describe('loadWorkspaceConfig', () => {
 		expect(config.checkouts.path).toBe('checkouts');
 		expect(config.data.store.basePath).toBe(resolve(tempDir, '_records/'));
 		expect(config.data.checkoutRecordsPath).toBe(resolve(tempDir, '_records/checkouts'));
-		expect(config.data.template).toBe('.agents/domains/workspace/templates/checkout.art.njk');
 		expect(config.discover.records.paths[0].pattern).toBe('*.art');
 	});
 
@@ -107,7 +104,6 @@ describe('loadWorkspaceConfig', () => {
 		expect(config.data.checkoutRecordsPath).toBe(
 			resolve(tempDir, 'store-path/checkout-records-path'),
 		);
-		expect(config.data.template).toBe('checkouts-template');
 		expect(config.discover.records.paths[0].pattern).toBe('*.art');
 	});
 
@@ -230,7 +226,7 @@ describe('loadWorkspaceConfig', () => {
 			'export default {',
 			'	clone: { path: clonePath },',
 			'	root: {},',
-			"	checkouts: { path: 'checkouts-path', template: 'checkouts-template' },",
+			"	checkouts: { path: 'checkouts-path' },",
 			"	records: { pattern: '*.art' },",
 			'};',
 			'',

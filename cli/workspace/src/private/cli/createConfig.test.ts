@@ -69,7 +69,6 @@ describe('createConfig', () => {
 		expect(config.root.path).toBe(root);
 		expect(config.checkouts.path).toBe('checkouts');
 		expect(config.data.checkoutRecordsPath).toBe(resolve(root, '_records/checkouts'));
-		expect(config.data.template).toBe('.agents/domains/workspace/templates/checkout.art.njk');
 		expect(vi.mocked(console.info)).toHaveBeenCalledWith('running without config');
 		expect(vi.mocked(console.warn)).toHaveBeenCalledWith(
 			expect.stringContaining(`${MANIFEST_FILE} not found at ${root}`),

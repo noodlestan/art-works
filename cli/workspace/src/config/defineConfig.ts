@@ -7,8 +7,6 @@ import type { PartialWorkspaceConfig, WorkspaceConfig } from './types.js';
 export function defineConfig(config: PartialWorkspaceConfig): WorkspaceConfig {
 	const rootPath = config.root?.path || process.cwd();
 	const checkoutsPath = config.checkouts?.path || 'checkouts';
-	const checkoutTemplatePath =
-		config.data?.template || '.agents/domains/workspace/templates/checkout.art.njk';
 	const recordsPaths = normalizeRecordPaths(config.discover?.records);
 	const storeOptions = config.data?.store ?? DEFAULT_RECORDS_STORE_OPTIONS;
 	const storeBasePath = isAbsolute(storeOptions.basePath)
@@ -30,7 +28,6 @@ export function defineConfig(config: PartialWorkspaceConfig): WorkspaceConfig {
 		data: {
 			store: { ...storeOptions, basePath: storeBasePath },
 			checkoutRecordsPath,
-			template: checkoutTemplatePath,
 		},
 		discover: {
 			records: {

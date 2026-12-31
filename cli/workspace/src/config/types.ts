@@ -18,7 +18,6 @@ export interface WorkspaceConfig {
 	data: {
 		store: FSRecordsAdapterOptions;
 		checkoutRecordsPath: string;
-		template: string;
 	};
 	discover: {
 		records: { paths: FSRecordsPattern[] };

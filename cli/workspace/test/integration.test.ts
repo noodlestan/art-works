@@ -120,10 +120,12 @@ describe('cli integration', () => {
 				expect(output(result)).toContain(`Created ${MANIFEST_FILE} at`);
 				expect(content).toContain('root: { path: process.cwd() }');
 				expect(content).toContain("checkouts: { path: 'checkouts' }");
+				expect(content).toContain("checkoutRecordsPath: 'checkouts'");
 				expect(content).toContain('store:');
 				expect(content).toContain('discover:');
 				expect(content).toContain('records:');
 				expect(content).not.toContain('clone');
+				expect(content).not.toContain('template');
 			});
 
 			it('WHEN the manifest already exists, refuses to overwrite it and exits non-zero', async () => {

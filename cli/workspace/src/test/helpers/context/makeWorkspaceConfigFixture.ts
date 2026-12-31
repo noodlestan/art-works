@@ -17,7 +17,6 @@ export function makeWorkspaceConfigFixture(
 		data: {
 			store: { ...DEFAULT_RECORDS_STORE_OPTIONS, basePath: resolve(rootPath, '_records') },
 			checkoutRecordsPath: resolve(rootPath, '_records/checkouts'),
-			template: 'checkout.art.njk',
 		},
 		discover: {
 			records: {

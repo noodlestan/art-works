@@ -9,10 +9,11 @@ const MANIFEST_FILE = '.art-workspace.mts';
 
 /**
  * The starting-point manifest `init` writes: the default values for `root.path`
- * and `checkouts.path` redeclared, plus the default `data.store` and
- * `discover.records` under the current config names. It is a plain default
- * export with no package import, so a fresh workspace loads it without a local
- * `node_modules` when the CLI is installed globally.
+ * and `checkouts.path` redeclared, plus the default `data.store`,
+ * `data.checkoutRecordsPath`, and `discover.records` under the current config
+ * names. It is a plain default export with no package import, so a fresh
+ * workspace loads it without a local `node_modules` when the CLI is installed
+ * globally.
  */
 const INIT_MANIFEST_SOURCE = `export default {
 	root: { path: process.cwd() },
@@ -31,7 +32,6 @@ const INIT_MANIFEST_SOURCE = `export default {
 			],
 		},
 		checkoutRecordsPath: 'checkouts',
-		template: '.agents/domains/workspace/templates/checkout.art.njk',
 	},
 	discover: {
 		records: {

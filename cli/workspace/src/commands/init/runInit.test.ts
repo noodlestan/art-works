@@ -32,10 +32,12 @@ describe('init command', () => {
 		expect(existsSync(join(root, MANIFEST_FILE))).toBe(true);
 		expect(content).toContain('root: { path: process.cwd() }');
 		expect(content).toContain("checkouts: { path: 'checkouts' }");
+		expect(content).toContain("checkoutRecordsPath: 'checkouts'");
 		expect(content).toContain('store:');
 		expect(content).toContain('discover:');
 		expect(content).toContain('records:');
 		expect(content).not.toContain('clone');
+		expect(content).not.toContain('template');
 		expect(infoSpy).toHaveBeenCalledWith(`Created ${MANIFEST_FILE} at ${root}`);
 	});
 
