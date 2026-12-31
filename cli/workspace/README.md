@@ -20,16 +20,37 @@ Create `.art-workspace.mts` in your workspace root.
 import { defineConfig } from '@art-works/workspace-cli/config';
 
 export default defineConfig({
-  clone: {
-    path: 'checkouts',
+  root: {
+    path: process.cwd(),
   },
   checkouts: {
-    path: '_records/checkouts',
+    path: 'checkouts',
+  },
+  data: {
+    store: {
+      basePath: '_records/',
+      patterns: [
+        {
+          base: '.',
+          pattern: '*.art',
+          ignored: ['node_modules/', '.git/', 'dist/'],
+          excluded: [],
+          gitignore: true,
+        },
+      ],
+    },
     template: '.agents/domains/workspace/templates/checkout.art.njk',
   },
-  records: {
-    base: '_records',
-    gitignore: false,
+  discover: {
+    records: {
+      defaults: {
+        base: '.',
+        pattern: '*.art',
+        ignored: ['node_modules/', '.git/', 'dist/'],
+        excluded: [],
+        gitignore: true,
+      },
+    },
   },
 });
 ```
