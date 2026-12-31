@@ -5,11 +5,6 @@ import { createArtCodec } from '@art-md/codec';
 import type { WorkspaceConfig } from '../../../config/index.js';
 import type { PackageRecord } from '../types.js';
 
-function readValue(value: unknown): string {
-	const text = String(value).trim();
-	return text.startsWith('`') && text.endsWith('`') ? text.slice(1, -1).trim() : text;
-}
-
 export async function loadPackageRecords(
 	config: WorkspaceConfig,
 	checkoutPath: string,
@@ -46,8 +41,8 @@ export async function loadPackageRecords(
 					const record: PackageRecord = {
 						kind: 'package',
 						name,
-						canonicalName: recordHandle.canonicalName ? readValue(recordHandle.canonicalName) : '',
-						path: recordHandle.path ? readValue(recordHandle.path) : '',
+						canonicalName: recordHandle.getFieldText('canonicalName')?.trim() ?? '',
+						path: recordHandle.getFieldText('path')?.trim() ?? '',
 					};
 					return record;
 				} catch {

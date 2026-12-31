@@ -5,11 +5,6 @@ import { createArtCodec } from '@art-md/codec';
 import type { WorkspaceConfig } from '../../../config/index.js';
 import type { ProjectRecord } from '../types.js';
 
-function readValue(value: unknown): string {
-	const text = String(value).trim();
-	return text.startsWith('`') && text.endsWith('`') ? text.slice(1, -1).trim() : text;
-}
-
 export async function loadProjectRecords(
 	config: WorkspaceConfig,
 	checkoutPath: string,
@@ -43,13 +38,13 @@ export async function loadProjectRecords(
 						console.warn(`project record ${file.filename}: missing name, skipped`);
 						return null;
 					}
-					const path = recordHandle.path ? readValue(recordHandle.path) : '.';
-					const namespaceNames = recordHandle.namespaces
-						? String(recordHandle.namespaces)
-								.split('\n')
-								.map(line => line.replace(/^-\s*Namespace:\s*/, '').trim())
-								.filter(Boolean)
-						: [];
+					const path = recordHandle.getFieldText('path')?.trim() || '.';
+					const namespaceNames =
+						recordHandle
+							.getFieldText('namespaces')
+							?.split('\n')
+							.map(line => line.replace(/^-\s*Namespace:\s*/, '').trim())
+							.filter(Boolean) ?? [];
 					const record: ProjectRecord = {
 						kind: 'project',
 						name,

@@ -5,11 +5,6 @@ import { createGenericOperation } from '@art-lib/operations';
 import type { WorkspaceContext } from '../../context/createWorkspaceContext.js';
 import type { RepositoryRecord } from '../types.js';
 
-function readValue(value: unknown): string {
-	const text = String(value).trim();
-	return text.startsWith('`') && text.endsWith('`') ? text.slice(1, -1).trim() : text;
-}
-
 export async function loadRepositoryRecords(ctx: WorkspaceContext): Promise<RepositoryRecord[]> {
 	const searchPath = ctx.config.root.path;
 	ctx.operations.log(createGenericOperation('load-repository-records', searchPath));
@@ -40,18 +35,19 @@ export async function loadRepositoryRecords(ctx: WorkspaceContext): Promise<Repo
 						console.warn('repository record with empty name, skipped');
 						return null;
 					}
-					const remote = recordHandle.remote ? readValue(recordHandle.remote) : '';
+					const remote = recordHandle.getFieldText('remote')?.trim() ?? '';
 					if (!remote) {
 						console.warn(`repository record ${file.filename}: missing remote, using default`);
 					}
+					const purpose = recordHandle.getFieldText('purpose')?.trim();
+					const description = recordHandle.getFieldText('description')?.trim();
+					const consumers = recordHandle.getFieldText('consumers')?.trim();
 					const record: RepositoryRecord = {
 						name,
 						remote,
-						...(recordHandle.purpose ? { purpose: readValue(recordHandle.purpose) } : {}),
-						...(recordHandle.description
-							? { description: readValue(recordHandle.description) }
-							: {}),
-						...(recordHandle.consumers ? { consumers: readValue(recordHandle.consumers) } : {}),
+						...(purpose ? { purpose } : {}),
+						...(description ? { description } : {}),
+						...(consumers ? { consumers } : {}),
 					};
 					return record;
 				} catch {
