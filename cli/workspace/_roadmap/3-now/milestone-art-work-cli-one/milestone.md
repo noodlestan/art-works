@@ -153,7 +153,7 @@ Complete the workspace CLI across 3 phases: establish the CLI baseline, implemen
 | 4     | Plan: Workspace CLI — Link Command `_backlog/6-plan/plan-implement-link/plan.md`                                             | `DRAFT`    |
 | 4     | Plan: Workspace CLI — Links Command `_backlog/6-plan/plan-implement-links/plan.md`                                           | `DRAFT`    |
 | 4     | Plan: Workspace CLI — Unlink Command `_backlog/6-plan/plan-implement-unlink/plan.md`                                         | `DRAFT`    |
-| 4     | Plan: Update Knowledge Resources `_backlog/6-plan/plan-update-knowledge-resources/plan.md`                                   | `DRAFT`    |
+| 4     | Plan: Update Knowledge Resources `_backlog/0-archive/2026-12-31-plan-update-knowledge-resources/plan.md`                     | `ARCHIVED` |
 
 ---
 

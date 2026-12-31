@@ -300,7 +300,7 @@ Update rules for `cli/workspace/knowledge/records/adr/*`
 
 ### Decisions
 
-- None.
+- **Retired (2026-12-31)** — superseded: config, context-model, and pseudo-code knowledge updates landed in `plan-fix-checkout-records-path` iteration `update-config-knowledge` (`f1749db`), and remaining test/knowledge work is covered by `plan-optimize-tests-update-knowledge`; this plan's iterations also reference obsolete paths (`knowledge/config.md`) and functions (`saveCheckoutRecord`). Archived without execution.
 
 ### Knowledge to Update
 
