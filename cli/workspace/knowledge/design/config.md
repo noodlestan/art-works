@@ -18,7 +18,7 @@ The manifest exports a partial config through `defineConfig`, which fills the de
 interface WorkspaceConfig {
   root: { path: string };
   checkouts: { path: string };
-  data: { store: FSRecordsAdapterOptions; template: string };
+  data: { store: FSRecordsAdapterOptions; checkoutRecordsPath: string };
   discover: { records: { paths: FSRecordsPattern[] } };
 }
 ```
@@ -27,14 +27,14 @@ interface WorkspaceConfig {
 
 Applied by `defineConfig` whenever the manifest omits a field:
 
-| Field            | Default                                                 |
-| ---------------- | ------------------------------------------------------- |
-| `root.path`      | `process.cwd()`                                         |
-| `checkouts.path` | `'checkouts'`                                           |
-| `data.template`  | `.agents/domains/workspace/templates/checkout.art.njk`  |
-| `data.store`     | `{ basePath: '_records/', patterns: [recordsPattern] }` |
+| Field                      | Default                                                 |
+| -------------------------- | ------------------------------------------------------- |
+| `root.path`                | `process.cwd()`                                         |
+| `checkouts.path`           | `'checkouts'`                                           |
+| `data.store`               | `{ basePath: '_records/', patterns: [recordsPattern] }` |
+| `data.checkoutRecordsPath` | `'checkouts'` — resolved against `data.store.basePath`  |
 
-A relative `data.store.basePath` resolves against `root.path`.
+A relative `data.store.basePath` resolves against `root.path`; an absolute path is kept as-is. A relative `data.checkoutRecordsPath` resolves against the resolved `data.store.basePath` (default `_records/checkouts`); an absolute path is kept as-is. Checkout records are discovered recursively under `data.store.basePath`, so `data.checkoutRecordsPath` must stay inside it.
 
 Record discovery, applied to each entry under `discover.records`:
 
@@ -61,7 +61,8 @@ Authoring a manifest:
 import { defineConfig } from '@art-works/workspace-cli/config';
 
 export default defineConfig({
-  checkouts: { path: '_records/checkouts/' },
+  checkouts: { path: 'checkouts' },
+  data: { checkoutRecordsPath: 'checkouts' },
   discover: { records: { defaults: { pattern: '*.art' } } },
 });
 ```

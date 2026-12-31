@@ -63,7 +63,7 @@ Commands share the same skeleton:
 2. Create a `WorkspaceContext` — a `CheckoutStore` plus an `OperationsLog` (see `context-model.md`).
 3. Load repository records; hydrate existing checkouts from checkout records (`loadRepositoryRecords` → `loadCheckoutRecords` → `hydrateStoreFromRecords`).
 4. Scan git state; perform the command's work, recording side effects in the log.
-5. Present reports. Checkout records are saved per mutation by the commands themselves (`saveCheckoutRecord`) — there is no global sync step.
+5. Present reports. Checkout records are saved per mutation by the commands themselves (`upsertCheckoutRecord`) — there is no global sync step.
 
 ## Sanity
 

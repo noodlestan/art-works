@@ -140,8 +140,8 @@ cloneSpecific(ctx, repos, repoName, checkoutInput)
   if not existing:
     name = checkoutInput ? `${repo.name} @ ${checkoutInput}` : repo.name
     checkout = createCheckout(ctx.config, location, repo, "main", name)
-    ctx.store.addCheckout(checkout)
-    await saveCheckoutRecord(ctx.config, checkout.record)
+    withRecord = await upsertCheckoutRecord(ctx, checkout)
+    ctx.store.addCheckout(withRecord)
 
   cloneIfMissing(ctx, checkout)
   scanCheckoutState(checkout)
@@ -185,9 +185,8 @@ branch(branch, options)
       ctx.log.log(createOperationSuccess(pending, outcome === "created" ? `created ${branch}` : `switched to ${branch}`))
 
       updated = { ...checkout, record: { ...checkout.record, branch } }
-      ctx.store.updateCheckout(updated)
-      scanned = scanCheckoutState(updated)
-      await saveCheckoutRecord(ctx.config, scanned.record, scanned.filename)
+      withRecord = await upsertCheckoutRecord(ctx, updated)
+      ctx.store.updateCheckout(withRecord)
     catch error:
       ctx.log.log(createOperationFailure(createBranchOperation(checkout, branch), error))
       continue
@@ -503,7 +502,7 @@ checkouts run(command, options)
 
 ### Command: publish [--auto]
 
-**Responsibility:** Push repos and publish packages to npm. Present Checkout Report + Operations Report. Records are updated by the commands themselves via `saveCheckoutRecord`; there is no global records sync step.
+**Responsibility:** Push repos and publish packages to npm. Present Checkout Report + Operations Report. Records are updated by the commands themselves via `upsertCheckoutRecord`; there is no global records sync step.
 
 **Pseudo:**
 
@@ -570,12 +569,12 @@ createWorkspaceCheckout(config)
 
 ### Function: makeCheckoutFilename(config, data)
 
-**Responsibility:** Derive the destination path for a new checkout record file. The slug is derived from `data.name`, lowercased with spaces replaced by dashes, suffixed with `-checkout` to avoid collisions with repository records. Used by `saveCheckoutRecord` when no explicit filename is provided.
+**Responsibility:** Derive the destination path for a new checkout record file. The slug is derived from `data.name`, lowercased with spaces replaced by dashes, suffixed with `-checkout` to avoid collisions with repository records. Used by `upsertCheckoutRecord` when creating a new record.
 
 ```pseudo
 makeCheckoutFilename(config, data)
   slug = data.name.toLowerCase().replace(/\s+/g, "-")
-  return join(config.root.path, config.records.checkouts.path, slug + "-checkout.art")
+  return join(config.data.checkoutRecordsPath, slug + "-checkout.art")
 ```
 
 ### Function: CheckoutScan guards
@@ -893,13 +892,11 @@ cloneIfMissing(ctx, checkout)
   ctx.log.log(createOperationSuccess(createCloneOperation(rescan)))
 
   actualBranch = getCurrentBranch(scanned.path)
-  await saveCheckoutRecord(ctx.config, {
-    name: rescan.record.name,
-    repository: rescan.repo?.name,
-    location: rescan.record.location,
-    branch: actualBranch || "main",
+  withRecord = await upsertCheckoutRecord(ctx, {
+    ...rescan,
+    record: { ...rescan.record, branch: actualBranch || rescan.record.branch || "main" },
   })
-  return rescan
+  return withRecord
 ```
 
 ### Function: presentWorkspaceReport(workspace)
@@ -1061,21 +1058,28 @@ loadCheckoutRecords(config, repos)
   return records
 ```
 
-### Function: saveCheckoutRecord(config, data, filename?)
+### Function: upsertCheckoutRecord(ctx, checkout)
 
-**Responsibility:** Write a checkout record as an `.art` file. Data-first signature. When `filename` is provided, write directly to that path (loaded-record update). When omitted, call `makeCheckoutFilename(config, data)` to derive the destination (new-record creation). The function is `async` returning `Promise<string>` for API consistency.
+**Responsibility:** Create or update a checkout record in the configured checkout records directory (`config.data.checkoutRecordsPath`). When the checkout carries a `recordHandle`, updates `repository`, `location`, and `branch` on it and saves in place. Otherwise creates a new `.art` file via `makeCheckoutFilename` using `@art-js/records`, with a `Module` section and a `Checkout: {name}` record holding `repository`, `location`, and `branch`; returns the checkout with the created `recordHandle`.
 
 **Pseudo:**
 
 ```pseudo
-saveCheckoutRecord(config, data, filename?)
-  template = read template at config.records.checkouts.template (or hardcoded default)
-  content = render(template, data)
-  fileName = filename ?? makeCheckoutFilename(config, data)
-  if not data.repository: drop the "Repository:" line from content
-  mkdir dirname(fileName), recursive
-  write file fileName with content
-  return fileName
+upsertCheckoutRecord(ctx, checkout)
+  if checkout.recordHandle:
+    update repository (or delete if undefined), location, branch on the handle
+    await handle.save()
+    return checkout
+  targetFile = makeCheckoutRecordFile(ctx, checkout.record.name)
+  mkdirSync(targetFile.basePath, recursive)
+  collection = createRecordsDocument(...).create(targetFile)
+  module = collection.addRecord()
+  module.name = "Module"
+  created = collection.addRecord({ appendTo: module })
+  created.name = `Checkout: ${checkout.record.name}`
+  set repository (if defined), location, branch
+  await collection.save()
+  return { ...checkout, recordHandle: created }
 ```
 
 ### Function: readProjectRecords(ctx, checkout)

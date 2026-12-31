@@ -40,7 +40,6 @@ export default defineConfig({
       ],
     },
     checkoutRecordsPath: 'checkouts',
-    template: '.agents/domains/workspace/templates/checkout.art.njk',
   },
   discover: {
     records: {

@@ -13,6 +13,6 @@
 - `CheckoutStore` is rehydratable from disk at any point (`hydrateStoreFromRecords(ctx, records)`).
 - `OperationsLog` is append-only and can be replayed or streamed.
 - `scanCheckout(ctx, checkout)` reads filesystem state on demand, creates a new checkout instance, and sets it in the store — no direct mutation.
-- Checkout records are saved per mutation by the commands themselves (`saveCheckoutRecord`), not through a global end-of-run sync — a reactive layer can call the same save on debounce instead of per-mutation.
+- Checkout records are saved per mutation by the commands themselves (`upsertCheckoutRecord`), not through a global end-of-run sync — a reactive layer can call the same save on debounce instead of per-mutation.
 
 **Consequences:** Simple, debuggable, testable commands today. The reactive layer (`watch` mode) becomes a thin shell: create context, subscribe to fs events, re-scan and re-report on change. No architectural rewrite required. Risk: if imperative commands accumulate hidden state or side effects outside the store/log, the reactive layer will need to account for them — guarded by keeping all mutation inside `CheckoutStore` and `OperationsLog` APIs.

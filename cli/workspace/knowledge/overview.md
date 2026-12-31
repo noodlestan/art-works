@@ -44,17 +44,17 @@ An ecosystem spans multiple independent repositories (`artificial`, `purrception
 The workspace owns:
 
 - **Records** — Workspace config and repository and checkouts records (source of truth). Example: `$WORKSPACE/_records/`
-- **Config** — The `.art-workspace.mts` module at the workspace root, defines paths (records, templates, checkouts), importable by tools. See `knowledge/design/config.md`.
+- **Config** — The `.art-workspace.mts` module at the workspace root, defines paths (records, checkouts) and defaults, importable by tools. See `knowledge/design/config.md`.
 - **Context** — Agent instructions and reference material. Example: `$WORKSPACE/.agents/`, `$WORKSPACE/reference/`.
 - **Checkouts** — The cloned repositories under a checkout path, whose state is scanned from git and tracked in records. Examples: `checkouts/{checkout-name}`.
 
-Commands run as **imperative one-shot processes**: each invocation creates a `WorkspaceContext` (an in-memory `CheckoutStore` plus `OperationsLog`), performs work, presents reports, and exits. The design stays clean enough that a reactive layer (`npm run workspace watch`) can subscribe to the same store and log APIs without rearchitecting: the store is rehydratable from disk, the log is append-only, and checkout records are saved per mutation by the commands themselves (`saveCheckoutRecord`) — there is no global sync step. See `adr/execution-model.art`.
+Commands run as **imperative one-shot processes**: each invocation creates a `WorkspaceContext` (an in-memory `CheckoutStore` plus `OperationsLog`), performs work, presents reports, and exits. The design stays clean enough that a reactive layer (`npm run workspace watch`) can subscribe to the same store and log APIs without rearchitecting: the store is rehydratable from disk, the log is append-only, and checkout records are saved per mutation by the commands themselves (`upsertCheckoutRecord`) — there is no global sync step. See `adr/execution-model.art`.
 
 ### Data Model
 
 Every command operates on a `WorkspaceContext` holding:
 
-- **CheckoutStore** — in-memory state of all known checkouts, hydrated from checkout records (`hydrateStoreFromRecords`), scanned for git state; checkout records are saved per mutation by the commands (`saveCheckoutRecord`).
+- **CheckoutStore** — in-memory state of all known checkouts, hydrated from checkout records (`hydrateStoreFromRecords`), scanned for git state; checkout records are saved per mutation by the commands (`upsertCheckoutRecord`).
 - **OperationsLog** — append-only log of the side effects performed during the command (clone, push, publish, branch, linked, unlink), each recorded with a success or failure outcome.
 
 Details in `design/context-model.md` and `design/operations-log.md`.

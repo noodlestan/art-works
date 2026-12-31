@@ -51,7 +51,7 @@ The config root anchors everything relative: the compiled bundle cache and a rel
 interface WorkspaceConfig {
   root: { path: string }; // config root, set by discovery
   checkouts: { path: string }; // checkout directory, relative to the root
-  data: { store: FSRecordsAdapterOptions; template: string };
+  data: { store: FSRecordsAdapterOptions; checkoutRecordsPath: string };
   discover: { records: { paths: FSRecordsPattern[] } };
 }
 ```
@@ -59,6 +59,7 @@ interface WorkspaceConfig {
 - `root` — the workspace root: the directory where the manifest was found, or the current directory when running without one.
 - `checkouts` — where checkouts live, relative to the root. Default `checkouts`.
 - `data.store` — where record files are written: `basePath` (relative to `root`) plus scan `patterns`. Default `basePath: '_records/'`.
+- `data.checkoutRecordsPath` — where checkout record files are written: path relative to `data.store.basePath` (or absolute). Default `'checkouts'`, resolving to `_records/checkouts/`. It must stay inside `data.store.basePath` to be discovered.
 - `discover.records` — how record files are found: `defaults` merged into each `paths` entry (`base`, `pattern`, `ignored`, `excluded`, `gitignore`). Default `pattern: '*.art'`.
 
 The manifest exports a partial config; `defineConfig` fills the defaults and normalises the record paths. Defaults, discovery details, and the bundle cache are documented in [design/config.md](design/config.md) and in `src/config/README.md`.

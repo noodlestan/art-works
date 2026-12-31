@@ -11,7 +11,10 @@ import { defineConfig } from '@art-works/workspace-cli/config';
 
 export default defineConfig({
   checkouts: { path: 'checkouts' },
-  data: { store: { basePath: '_records/' } },
+  data: {
+    store: { basePath: '_records/' },
+    checkoutRecordsPath: 'checkouts',
+  },
   discover: { records: { defaults: { pattern: '*.art' } } },
 });
 ```
@@ -40,13 +43,13 @@ The manifest is compiled with esbuild through `@art-lib/config` and imported as 
 
 Applied by `defineConfig` whenever the manifest omits a field:
 
-| Field              | Default                                                      |
-| ------------------ | ------------------------------------------------------------ |
-| `root.path`        | Config root; `process.cwd()` when running without a manifest |
-| `checkouts.path`   | `'checkouts'`                                                |
-| `data.store`       | `{ basePath: '_records/', patterns: [recordsPattern] }`      |
-| `data.template`    | `'.agents/domains/workspace/templates/checkout.art.njk'`     |
-| `discover.records` | `{ defaults: recordsPattern }`                               |
+| Field                      | Default                                                      |
+| -------------------------- | ------------------------------------------------------------ |
+| `root.path`                | Config root; `process.cwd()` when running without a manifest |
+| `checkouts.path`           | `'checkouts'`                                                |
+| `data.store`               | `{ basePath: '_records/', patterns: [recordsPattern] }`      |
+| `data.checkoutRecordsPath` | `'checkouts'` — resolved against `data.store.basePath`       |
+| `discover.records`         | `{ defaults: recordsPattern }`                               |
 
 Where `recordsPattern` is:
 
@@ -60,7 +63,7 @@ Where `recordsPattern` is:
 }
 ```
 
-A relative `data.store.basePath` resolves against `root.path`; an absolute path is kept as-is.
+A relative `data.store.basePath` resolves against `root.path`; an absolute path is kept as-is. A relative `data.checkoutRecordsPath` resolves against the resolved `data.store.basePath`; an absolute path is kept as-is.
 
 ## Record Discovery
 
