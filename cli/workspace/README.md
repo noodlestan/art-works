@@ -1,8 +1,10 @@
 # @art-works/workspace-cli
 
-**Purpose:** Operate and monitor multi-repository development environments.
+> Operate and monitor multi-repository development environments.
 
-**Description:** CLI for discovering projects, inspecting and synchronizing checkouts, linking resources, and executing commands across them.
+CLI for discovering projects, inspecting and synchronizing checkouts, linking resources, and executing commands across them.
+
+This package is part of the [Art Works](https://art-works.noodlestan.org) project.
 
 ## Installation
 
@@ -11,6 +13,8 @@ npm install -g @art-works/workspace-cli
 ```
 
 ## Config
+
+Create `.art-workspace.mts` in your workspace root.
 
 ```ts
 import { defineConfig } from '@art-works/workspace-cli/config';
@@ -48,7 +52,7 @@ art-workspace-cli --help
 - `link` — Symlink packages for local dev.
 - `repo` — List repositories and their packages.
 
-## Options
+### Options
 
 - `--no-config-cache` — Ignore the config cache, recompile the config, and refresh the cache for this run.
 
