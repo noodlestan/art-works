@@ -7,5 +7,7 @@ pre-commit:
       run: npm run clean
     '1-extract':
       run: npm run extract
-    '2-ci':
+    '2-peer':
+      run: npm run peer:check
+    '3-ci':
       run: npm run ci
