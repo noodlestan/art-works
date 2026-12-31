@@ -20,6 +20,10 @@ npm install -g @art-works/workspace-cli
 art-workspace-cli --help
 ```
 
+## Planning
+
+Roadmaps and backlogs for Art Works live in the [artificials](https://github.com/noodlestan/artificials) planning repository (`plan/art-works/`).
+
 ## Development
 
 ### Scripts

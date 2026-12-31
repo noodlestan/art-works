@@ -1,7 +1,7 @@
 {
   "name": "noodlestan/art-works",
   "version": "0.0.1",
-  "description": "Monorepo containing the Art Works roadmap, orchestration source code, and their backlogs.",
+  "description": "Monorepo containing the Art Works orchestration source code.",
   "keywords": [
     "art",
     "agent-workflows",
@@ -65,5 +65,16 @@
     "typescript": "5.9.3",
     "vite": "8.3.5",
     "vitest": "5.0.5"
-  }
+  },
+  "artDependencies": [
+    {
+      "type": "planning",
+      "repository": "noodlestan/artificials",
+      "url": "https://github.com/noodlestan/artificials.git",
+      "directory": "plan/art-works/",
+      "roles": [
+        "primary"
+      ]
+    }
+  ]
 }

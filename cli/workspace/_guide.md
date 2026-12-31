@@ -13,8 +13,6 @@ Agents SHOULD scan these files for relevant clarifications when faced with ambig
 
 ```
 _guide.md           — this file
-_roadmap/           — this CLI's roadmap: milestones by stage
-_backlog/           — this CLI's backlog: plans, instructions, reports
 _records/           — package and deployment records
 knowledge/       — index, overview, dependencies, adr/, and design/ docs
 src/                — the CLI source (commands, config, shared, private)
@@ -53,15 +51,10 @@ This CLI uses the following workflows:
 | **Executing Work** `$DOMAINS/work/workflows/executing-work/workflow.art`   | Organize work execution by sub-agents to produce completed, verified outcomes and feedback.       |
 | **Deploying** `$DOMAINS/deployments/workflows/deploying/workflow.art`      | Organizes deployment of artefacts in operations.                                                  |
 
-### Roadmapping
+### Roadmapping and Planning Work
 
-- This CLI's roadmap lives at `_roadmap/` with subdirectories such as `3-now`, `4-next`, `6-plan`, `8-discovery`, and `9-inbox`.
-- The short-term roadmapping focus is captured in `_roadmap/_parking-lot.md`.
-
-### Planning Work
-
-- This CLI's backlog lives at `_backlog/` with subdirectories such as `3-now`, `4-next`, and `6-plan`.
-- The short-term focus is captured in `_backlog/_parking-lot.md`.
+- This CLI's roadmap and backlog live in the Artificials planning checkout at `plan/art-works/cli/workspace/` (`_roadmap/`, `_backlog/`).
+- Do not add planning artefacts to this package.
 
 ## Operating Instructions
 

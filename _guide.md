@@ -1,10 +1,10 @@
 # Guide: Art Works
 
-> Host and manage the Art Works orchestration tools and applications, and their planning artefacts.
+> Host and manage the Art Works orchestration tools and applications.
 
-Monorepo containing the Art Works orchestration tools and applications. Hosts more than one CLI under `cli/`, and each CLI owns its own roadmap and backlog.
+Monorepo containing the Art Works orchestration tools and applications, and the Art Workspace Cli source under `cli/`.
 
-Uses Workflow: Planning Work with one backlog per CLI package, coordinating with Workflow: Roadmapping from one roadmap per CLI package.
+Planning artefacts are maintained in the `artificials` repository at `plan/art-works/`.
 
 ## Recommended Reading
 
@@ -12,16 +12,15 @@ Agents SHOULD scan these files for relevant clarifications when faced with ambig
 
 - `_guide.md` — this file: system overview, layout, setup, verification.
 - `_records/namespaces/*.art` — namespaces used by packages hosted here.
-- `_records/project.art` — the project record.
 - `_records/repository.art` — the repository record.
 
 ## Repository Layout
 
 ```
 _guide.md        — this file
-_records/        — project, repository, namespace, and license records
+_records/        — repository, namespace, and license records
 knowledge/       — repository-level knowledge documentation
-cli/             — CLI packages; each owns its _roadmap/ and _backlog/
+cli/             — CLI packages
 cli/workspace         — `@art-works/workspace-cli`
 cli/board        — `@art-board/cli`
 ```
@@ -30,10 +29,11 @@ cli/board        — `@art-board/cli`
 
 Records are co-located with the resources they describe in `_records/` directories:
 
-- **Project:** `_records/project.art`
 - **Repository:** `_records/repository.art`
 - **Namespace:** `_records/namespace.art`
 - **License:** `_records/license.art`
+
+The project record lives on the planning side: `artificials/plan/art-works/_records/project.art`.
 
 ## Knowledge References
 
@@ -66,27 +66,9 @@ Projects in this repository use the following workflows:
 | **Executing Work** `$DOMAINS/work/workflows/executing-work/workflow.art`   | Organize work execution by sub-agents to produce completed, verified outcomes and feedback.       |
 | **Deploying** `$DOMAINS/deployments/workflows/deploying/workflow.art`      | Organizes deployment of artefacts in operations.                                                  |
 
-### Roadmapping
+### Roadmapping and Planning Work
 
-This repository maintains one repository level roadmap:
-
-- The roadmap lives at `_roadmap/` with subdirectories such as `/3-now` and `/4-next/`.
-- The short-term roadmapping focus is captured in `_roadmap/_parking-lot.md`.
-
-This repository hosts also roadmaps for:
-
-- `cli/workspace/`
-
-### Planning Work
-
-This repository maintains one repository level backlog:
-
-- The backlog lives at `_backlog/` with subdirectories such as `/3-now` and `/4-next/`.
-- The short-term focus is captured in `_backlog/_parking-lot.md`.
-
-This repository hosts also backlogs for:
-
-- `cli/workspace/`
+Planning artefacts for this repository are maintained in the `artificials` repository at `plan/art-works/`, with its own `_roadmap/` and `_backlog/` (including the `cli/workspace/` trees). Do not add planning artefacts to this repository. The relationship is declared in `package.json` under `artDependencies`.
 
 ## Global Install Usage
 
