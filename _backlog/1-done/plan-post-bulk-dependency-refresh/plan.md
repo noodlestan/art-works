@@ -2,7 +2,7 @@
 
 **ID:** `post-bulk-dependency-refresh`
 
-**Status:** `READY`
+**Status:** `DONE`
 
 **Template:** `$DOMAINS/plans/templates/plan.tart`
 
@@ -108,7 +108,7 @@ Execution occurs from `$WORKSPACE/`; manifest work happens in `$PROJECT` on bran
 
 **Id:** `declare-primitives-dependency`
 
-**Status:** `READY`
+**Status:** `DONE`
 
 **Purpose:** Make the direct type dependency explicit so the manifest matches the imports.
 
@@ -146,9 +146,9 @@ After executing:
 
 #### Commits:
 
-| ID                              | Repository / Checkout / Branch  | Policy       | Hash  | Status        |
-| ------------------------------- | ------------------------------- | ------------ | ----- | ------------- |
-| `declare-primitives-dependency` | Art Works / `$PROJECT` / `main` | `AUTONOMOUS` | (TBD) | `PLACEHOLDER` |
+| ID                              | Repository / Checkout / Branch  | Policy       | Hash    | Status      |
+| ------------------------------- | ------------------------------- | ------------ | ------- | ----------- |
+| `declare-primitives-dependency` | Art Works / `$PROJECT` / `main` | `AUTONOMOUS` | 1354bf8 | `COMMITTED` |
 
 ##### Commit: `declare-primitives-dependency`
 
@@ -164,7 +164,7 @@ refactor(workspace-cli): Declare @art-md/primitives dependency.
 
 **Id:** `bump-art-md-codec`
 
-**Status:** `READY`
+**Status:** `DONE`
 
 **Purpose:** Take the newer codec deliberately — with CI proving compatibility — or record why the pin stays.
 
@@ -203,9 +203,9 @@ After executing:
 
 #### Commits:
 
-| ID                  | Repository / Checkout / Branch  | Policy       | Hash  | Status        |
-| ------------------- | ------------------------------- | ------------ | ----- | ------------- |
-| `bump-art-md-codec` | Art Works / `$PROJECT` / `main` | `AUTONOMOUS` | (TBD) | `PLACEHOLDER` |
+| ID                  | Repository / Checkout / Branch  | Policy       | Hash    | Status      |
+| ------------------- | ------------------------------- | ------------ | ------- | ----------- |
+| `bump-art-md-codec` | Art Works / `$PROJECT` / `main` | `AUTONOMOUS` | 1354bf8 | `COMMITTED` |
 
 ##### Commit: `bump-art-md-codec`
 
@@ -223,7 +223,7 @@ refactor(workspace-cli): Bump @art-md/codec to 0.0.5.
 
 ### Next
 
-Sequenced, not blocked: execute only after all five `plan-art-work-cli-global-install` iterations are delivered — the parking-lot gate (`a12f5f5`) — then delegate `declare-primitives-dependency`.
+Plan complete — both iterations landed together in `1354bf8`; see Evidence.
 
 ### Blockers
 
@@ -256,6 +256,8 @@ Sequenced, not blocked: execute only after all five `plan-art-work-cli-global-in
 - `npm ls @art-md/primitives` resolves `0.0.6` transitively via `@art-lib/fs-records` while `src/private/context/types.ts` and `src/private/context/createWorkspaceContext.ts` import it directly.
 - `cli/workspace/package.json` pins `@art-md/codec` at `0.0.3` while npm reports `0.0.5` as latest.
 - `git diff` after each iteration touches exactly one dependency line (or none, on codec revert).
+- **Landed in `1354bf8`** (`refactor(workspace-cli): bump codec and records pins, read checkout fields as text`) — both iterations delivered in one combined commit, past the planned pins: `@art-md/primitives` declared directly at `0.0.9` and `@art-md/codec` bumped to `0.0.7` in `cli/workspace/package.json`, shipped in `0.3.3`; `npm ls` lists `@art-md/primitives@0.0.9` as a direct dependency of `@art-works/workspace-cli`.
+- `$PACKAGE/_records/package.art` carries no per-dependency pins (only `Dependency Set` names), so no record sync was needed.
 
 ### Findings
 
@@ -267,6 +269,7 @@ Sequenced, not blocked: execute only after all five `plan-art-work-cli-global-in
 - **Sequenced after the bulk** (`a12f5f5`) — dependency commits never mix into the facade-migration history.
 - **One dependency per commit, revertible** — each iteration carries its own blueprint and CI gate.
 - **Primitives pins what resolves today** — `0.0.6`, making the existing resolution explicit; newer versions are a separate decision.
+- **Landed beyond the pinned targets** — primitives declared at `0.0.9` and codec bumped to `0.0.7` (past the planned `0.0.6` / `0.0.5`) in the combined commit `1354bf8`.
 
 ### Knowledge to Update
 
@@ -275,7 +278,7 @@ Sequenced, not blocked: execute only after all five `plan-art-work-cli-global-in
 ### Follow Ups
 
 - Chain to the fields-API adoption when `plan-expand-fields-api` lands and publishes (PENDING item).
-- Retire the "Post-bulk dependency refresh" PENDING item in `$PROJECT/_backlog/_parking-lot.md` once both iterations are `DONE`; its spec lives here.
+- **Post-bulk PENDING retired** — the parking-lot item is removed as this plan moves to `done`; its spec lives here.
 
 ### Feedback
 
