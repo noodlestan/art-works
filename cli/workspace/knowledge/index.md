@@ -7,6 +7,9 @@
 | [overview.md](overview.md)         | Overview of the Art Workspace Cli: benefits, definitions, use cases, and how it works |
 | [dependencies.md](dependencies.md) | Dependency observations and choices behind this CLI                                   |
 | [principles.md](principles.md)     | Principles guiding the design, authoring, and distribution of the Art Workspace Cli   |
+| [operations.md](operations.md)     | The `do*` operation layer: guards, side effects, delegations, command mapping         |
+| [git.md](git.md)                   | The `private/git/` layer: pure git wrappers, signatures, error handling               |
+| [scan.md](scan.md)                 | The scan layer: scan functions, the nine checkout states, `can`/`should`/`issues`     |
 
 ## Design Documents
 
@@ -63,3 +66,44 @@ interface WorkspaceConfig {
 - `discover.records` — how record files are found: `defaults` merged into each `paths` entry (`base`, `pattern`, `ignored`, `excluded`, `gitignore`). Default `pattern: '*.art'`.
 
 The manifest exports a partial config; `defineConfig` fills the defaults and normalises the record paths. Defaults, discovery details, and the bundle cache are documented in [design/config.md](design/config.md) and in `src/config/README.md`.
+
+## Test Strategy
+
+Decisions from the test-suite audit and redesign (see the planning attachment
+`plan__test-coverage-audit.md` in the Art Works planning package):
+
+**Git fixtures are allowed when:**
+
+1. Directly testing git integration (the `private/git/` suites, `scanCheckoutState`,
+   and other scan-layer suites that must observe real repository state).
+2. Mocking would require >20 lines of `vi.mock` / `vi.spyOn` setup plus cleanup.
+
+**Mocking is preferred when:**
+
+1. Testing a layer above git — e.g. `doPullCheckout` tests mock `pullCheckout` rather
+   than building bare repos; `run*` command tests mock the `do*` layer (below).
+2. The same fixture setup repeats across >3 tests.
+
+**Adopted mock patterns** (existing helpers, aligned to the strategy — no renames):
+
+- `mockCheckout(overrides)` → `makeCheckoutFixture(overrides)` +
+  `makeCheckoutScanFixture(scenarios)` (`ahead` / `behind` / `uncommitted` /
+  `no-remote` / `not-cloned`) in `src/test/helpers/checkout/`: a minimal `Checkout`
+  with a scenario scan, no git repository needed. `makeWorkspaceCheckoutFixture` is
+  the workspace-root variant.
+- `mockWorkspaceContext()` → `createWorkspaceContextMock(tempDir[, workspace])` in
+  `src/test/helpers/context/`: real config fixture + store + mocked operations log
+  and logger.
+- `mockGitRepo(dir)` → git fixtures (`makeGitRepo`, `makeGitBareRepo`,
+  `makeGitRepoFromBare`) remain the pattern where fixtures are allowed (above);
+  `simple-git` is not mocked in the git-layer suites.
+- **Command-boundary pattern** (adopted for `run*` tests): module-mock the record
+  loaders (`loadRepositoryRecords` / `loadCheckoutRecords` → `[]`), `hydrateStoreFromRecords`,
+  and `scanCheckoutState` (identity — the scan rides on the fixture checkout); pre-populate
+  `ctx.store` with fixture checkouts; spy the `do*` operations. This asserts routing,
+  gating, and delegation with zero git fixtures, as in `runPull` / `runPush` / `runSync` /
+  `runSanity` / `runCheckoutsRun` tests.
+
+**Timeouts:** git-fixture suites spawn many processes and flake under full-suite load at
+the 5s Vitest default (green in isolation). `vitest.config.ts` therefore sets
+`testTimeout` / `hookTimeout` to 10s; this absorbs load spikes without masking hangs.
