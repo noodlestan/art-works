@@ -6,20 +6,23 @@ Commands are hosted in `@art-works/workspace-cli` (binary `art-workspace-cli`) a
 
 ## Command Surface
 
-| command         | usage                                                      | status      |
-| --------------- | ---------------------------------------------------------- | ----------- |
-| `sanity`        | `sanity [--auto]`                                          | implemented |
-| `pull`          | `pull [-c <PATTERN...>] [--all]`                           | implemented |
-| `push`          | `push [-c <PATTERN...>] [--all]`                           | implemented |
-| `sync`          | `sync [-c <PATTERN...>] [--all]`                           | implemented |
-| `checkouts run` | `checkouts run <command...> [-c <PATTERN...>] [-A, --all]` | implemented |
-| `repo`          | `repo [<location>...]`                                     | implemented |
-| `clone`         | `clone [--all] [<repo>] [<location>]`                      | implemented |
-| `branch`        | `branch <branch> [-c <PATTERN...>] [--all]`                | implemented |
-| `link`          | `link <location> <package> [<target>]`                     | designed    |
-| `links`         | `links`                                                    | designed    |
-| `unlink`        | `unlink <location> <package> [<target>]`                   | designed    |
-| `publish`       | `publish [--auto]`                                         | designed    |
+| command         | usage                                                   | status      |
+| --------------- | ------------------------------------------------------- | ----------- |
+| `init`          | `init`                                                  | implemented |
+| `sanity`        | `sanity [--auto] [--refetch]`                           | implemented |
+| `pull`          | `pull [-c <PATTERN...>] [--all] [--workspace]`          | implemented |
+| `push`          | `push [-c <PATTERN...>] [--all] [--workspace]`          | implemented |
+| `sync`          | `sync [-c <PATTERN...>] [--all] [--workspace]`          | implemented |
+| `checkouts run` | `checkouts run <command> [-c <PATTERN...>] [-a, --all]` | implemented |
+| `repo`          | `repo [<location>...]`                                  | implemented |
+| `clone`         | `clone [--all] [<repo>] [<location>]`                   | implemented |
+| `branch`        | `branch <branch> [-c <PATTERN...>] [--all]`             | implemented |
+| `link`          | `link <location> <package> [<target>]`                  | stubbed     |
+| `links`         | `links`                                                 | designed    |
+| `unlink`        | `unlink <location> <package> [<target>]`                | stubbed     |
+| `publish`       | `publish [--auto]`                                      | stubbed     |
+
+Status meanings: **implemented** — entry point and behaviour exist; **stubbed** — a CLI entry point exists but only logs a placeholder operation and prints `TODO` (see Link, Unlink, Publish); **designed** — described below but no entry point exists yet (only `links`).
 
 Every command that touches checkouts presents reports (see `reports.md`).
 
@@ -47,13 +50,21 @@ npm run workspace pull -c "* @ planning"        # wildcard: matches all planning
 npm run workspace pull -c "art-js" -c "purr*"   # mixed: exact + wildcard
 ```
 
-### `--all` (shorthand `-A`)
+### `--all` (shorthand `-a`)
 
-Apply the operation to all checkouts. Either `--checkouts` or `--all` must be provided. If neither is provided, a usage message is printed and the command exits without performing any operation.
+Apply the operation to all checkouts. Either `--checkouts` or `--all` must be provided. If neither is provided, a usage message is printed and the command exits without performing any operation. (Note: `-a` is also `--auto` on `sanity` and `publish`, where `--all` does not apply.)
 
 ### `--auto` (shorthand `-a`)
 
-Enable automatic mode for the command (e.g. auto-push, auto-publish). Behaviour varies by command.
+Enable automatic mode for the command (e.g. auto-push, auto-publish). Behaviour varies by command. Available on `sanity` and `publish`.
+
+### `--workspace` (shorthand `-w`)
+
+Also apply the operation to the workspace root checkout. Available on `pull`, `push`, and `sync`. The workspace root is scanned as a checkout at location `.` on branch `main`; it is not part of the checkout store patterns selected by `-c` / `--all`.
+
+### Global options
+
+All commands accept `--no-config-cache` (ignore the config cache and recompile the config) and `-o, --output <mode>` where mode is `quiet`, `normal` (default), or `verbose`.
 
 ## Common Data Flow
 
@@ -65,11 +76,40 @@ Commands share the same skeleton:
 4. Scan git state; perform the command's work, recording side effects in the log.
 5. Present reports. Checkout records are saved per mutation by the commands themselves (`upsertCheckoutRecord`) — there is no global sync step.
 
+## Init
+
+**Usage:** `init`
+
+Create `.art-workspace.mts` in the current directory with the default config values. The written manifest is a plain `export default { ... }` with no package import, so a fresh workspace loads it without a local `node_modules` when the CLI is installed globally. Refuses to overwrite an existing manifest: prints a warning and exits with code 1. A `command` operation (`init`) is logged either way; nothing else runs.
+
+**BDD:**
+
+```gherkin
+Feature: Initialise a workspace
+  Scenario: init creates the manifest with default values
+    Given the current directory has no `.art-workspace.mts`
+    When I run "art-workspace-cli init"
+    Then `.art-workspace.mts` is created with the default config values
+    And exit code is 0
+
+  Scenario: init refuses to overwrite an existing manifest
+    Given the current directory already has `.art-workspace.mts`
+    When I run "art-workspace-cli init"
+    Then the existing manifest is kept unchanged
+    And a warning is printed
+    And exit code is 1
+```
+
+**Edge cases:**
+
+- Manifest already exists → warn, keep the file, exit code 1.
+- `init` is the only command that does not require an existing config; config discovery still runs, but the manifest it writes is the default config rooted at the current directory.
+
 ## Sanity
 
-**Usage:** `sanity [--auto]`
+**Usage:** `sanity [--auto] [--refetch]`
 
-Check git status across all repos. Procedure: load repository records → hydrate checkouts from checkout records → scan workspace root (create temporary checkout record, not persisted, not merged into store) → scan all checkouts → scan extraneous → present Workspace Report + Checkout Report + Extraneous Report. With `--auto`, additionally pull if behind (before pushing) and push clean unpushed repos (see `sanity`'s `pushCleanCheckouts`) and append the Operations Report.
+Check git status across all repos. Procedure: load repository records → hydrate checkouts from checkout records → scan the workspace root as a checkout at location `.` (record not persisted and not merged into the store; the scan is kept as `ctx.workspace`) → scan all checkouts → scan extraneous directories → present Workspace Report + Checkout Report + Extraneous Report + Operations Report. The Workspace Report filters out the `unknown project`, `no remote`, and `wrong remote` workspace issues. With `--refetch`, fetch from each remote before scanning so ahead/behind counts are current. With `--auto`, additionally sync the workspace root (pull if it can, then push if it can) and push every checkout that can be pushed and is ahead of its remote (`syncCheckouts` in `commands/sanity/private/`); a dirty or otherwise unpushable checkout is left alone.
 
 **BDD:**
 
@@ -94,6 +134,11 @@ Feature: Sanity check workspace status
     Then workspace root is pulled from origin
     And a pull operation is logged with outcome success
 
+  Scenario: sanity --refetch fetches before scanning
+    Given a checkout is behind origin by 1 commit, known only after fetching
+    When I run "art-workspace-cli sanity --refetch"
+    Then the Checkout Report lists the checkout with state "1 commit behind"
+
   Scenario: sanity --auto does not pull if dirty
     Given workspace root is behind origin/main by 1 commit
     And workspace root has uncommitted changes
@@ -111,9 +156,9 @@ Feature: Sanity check workspace status
 
 ## Pull
 
-**Usage:** `pull [-c <PATTERN...>] [--all]`
+**Usage:** `pull [-c <PATTERN...>] [--all] [--workspace]`
 
-Pull from origin for selected checkouts. See [Command Arguments](#command-arguments) for `--checkouts` and `--all` behaviour.
+Pull from origin for selected checkouts. A checkout is pulled when its scan `can('pull')` — it exists, has a remote, is on its expected branch, is clean, has no merge conflicts, and is attached (not detached). Being behind is **not** checked: an up-to-date checkout that can be pulled is pulled too (a no-op `git pull`, logged as a pull operation). See [Command Arguments](#command-arguments) for `--checkouts`, `--all`, and `--workspace` behaviour.
 
 **BDD:**
 
@@ -122,7 +167,7 @@ Feature: Pull from origin
   Scenario: pull clean checkouts that are behind
     Given checkout "Artificial" is cloned on branch "main" and is behind origin by 1 commit
     And checkout "Artificial" has no uncommitted changes
-    When I run "art-workspace-cli pull"
+    When I run "art-workspace-cli pull --all"
     Then checkout "Artificial" is pulled from origin
     And a pull operation is logged with outcome success
     And the Checkout Report lists "Artificial" with no "behind" state
@@ -130,34 +175,44 @@ Feature: Pull from origin
   Scenario: pull skips dirty checkouts
     Given checkout "Artificial" is cloned on branch "main" and is behind origin by 1 commit
     And checkout "Artificial" has uncommitted changes
-    When I run "art-workspace-cli pull"
+    When I run "art-workspace-cli pull --all"
     Then checkout "Artificial" is not pulled
+    And no pull operation is logged for "Artificial"
     And the Checkout Report lists "Artificial" with state "uncommitted files; 1 commit behind"
 
-  Scenario: pull skips checkouts already up to date
+  Scenario: pull still pulls checkouts that are already up to date
     Given checkout "Artificial" is cloned on branch "main" and is up to date with origin
-    When I run "art-workspace-cli pull"
-    Then no pull operation is logged for "Artificial"
+    And checkout "Artificial" is clean
+    When I run "art-workspace-cli pull --all"
+    Then a pull operation is logged for "Artificial" with outcome success (the `git pull` is a no-op)
 
   Scenario: pull skips checkouts not cloned
     Given checkout "Purrception" is recorded but not cloned
+    When I run "art-workspace-cli pull --all"
+    Then checkout "Purrception" is skipped silently (no pull operation is logged for it)
+
+  Scenario: pull with no target selection logs a command failure
     When I run "art-workspace-cli pull"
-    Then checkout "Purrception" is skipped with a warning
+    Then a command failure operation is logged
+    And a usage message is printed
 ```
 
 **Edge cases:**
 
-- Checkout not cloned → skip with warning.
+- Checkout not cloned → skip silently (no pull operation).
 - Checkout has no remote → skip, report state "no remote".
 - Checkout is dirty (uncommitted changes) → skip, keep "uncommitted files" state.
 - Checkout has merge conflicts → skip, report state "merge conflicts".
+- Checkout is detached, or not on its expected branch → skip.
+- Up-to-date checkout → still pulled (no-op) and logged, as long as it can be pulled.
+- `--workspace` → also pull the workspace root when it can be pulled.
 - Pull fails → log failure, continue with other checkouts.
 
 ## Push
 
-**Usage:** `push [-c <PATTERN...>] [--all]`
+**Usage:** `push [-c <PATTERN...>] [--all] [--workspace]`
 
-Push to origin for selected checkouts. See [Command Arguments](#command-arguments) for `--checkouts` and `--all` behaviour.
+Push to origin for selected checkouts. A checkout is pushed when its scan `can('push')` — it exists, has a remote, is on its expected branch, is clean, has no merge conflicts, and is attached. Being ahead is **not** checked: an up-to-date checkout that can be pushed is pushed too (a no-op `git push`, logged as a push operation). `push` does **not** pull first: a diverged (ahead and behind) checkout fails its push with a logged failure. Use `sync` (pull-then-push) or `sanity --auto` for pull-then-push behaviour. See [Command Arguments](#command-arguments) for `--checkouts`, `--all`, and `--workspace` behaviour.
 
 **BDD:**
 
@@ -166,53 +221,61 @@ Feature: Push to origin
   Scenario: push clean checkouts that are ahead
     Given checkout "Artificial" is cloned on branch "main" and is ahead of origin by 1 commit
     And checkout "Artificial" has no uncommitted changes
-    When I run "art-workspace-cli push"
+    When I run "art-workspace-cli push --all"
     Then checkout "Artificial" is pushed to origin
     And a push operation is logged with outcome success
     And the Checkout Report lists "Artificial" with no "ahead" state
 
-  Scenario: push tries pull first if behind
+  Scenario: push does not pull first if behind (diverged)
     Given checkout "Artificial" is cloned on branch "main" and is ahead of origin by 1 commit
     And checkout "Artificial" is also behind origin by 1 commit (diverged)
     And checkout "Artificial" has no uncommitted changes
-    When I run "art-workspace-cli push"
-    Then checkout "Artificial" is pulled first
-    And checkout "Artificial" is pushed to origin
-    And a pull operation is logged with outcome success
-    And a push operation is logged with outcome success
+    When I run "art-workspace-cli push --all"
+    Then no pull operation is logged for "Artificial"
+    And the push fails (non-fast-forward) and a push operation is logged with outcome failure
 
   Scenario: push skips dirty checkouts
     Given checkout "Artificial" is cloned on branch "main" and is ahead of origin by 1 commit
     And checkout "Artificial" has uncommitted changes
-    When I run "art-workspace-cli push"
+    When I run "art-workspace-cli push --all"
     Then checkout "Artificial" is not pushed
+    And no push operation is logged for "Artificial"
     And the Checkout Report lists "Artificial" with state "uncommitted files; 1 commit ahead"
 
-  Scenario: push skips checkouts already up to date
+  Scenario: push still pushes checkouts that are already up to date
     Given checkout "Artificial" is cloned on branch "main" and is up to date with origin
-    When I run "art-workspace-cli push"
-    Then no push operation is logged for "Artificial"
+    And checkout "Artificial" is clean
+    When I run "art-workspace-cli push --all"
+    Then a push operation is logged for "Artificial" with outcome success (the `git push` is a no-op)
 
   Scenario: push skips checkouts not cloned
     Given checkout "Purrception" is recorded but not cloned
+    When I run "art-workspace-cli push --all"
+    Then checkout "Purrception" is skipped silently (no push operation is logged for it)
+
+  Scenario: push with no target selection logs a command failure
     When I run "art-workspace-cli push"
-    Then checkout "Purrception" is skipped with a warning
+    Then a command failure operation is logged
+    And a usage message is printed
 ```
 
 **Edge cases:**
 
-- Checkout not cloned → skip with warning.
+- Checkout not cloned → skip silently (no push operation).
 - Checkout has no remote → skip, report state "no remote".
 - Checkout is dirty (uncommitted changes) → skip, keep "uncommitted files" state.
 - Checkout has merge conflicts → skip, report state "merge conflicts".
-- Pull fails → log failure, skip push for this checkout.
+- Checkout is detached, or not on its expected branch → skip.
+- Diverged (ahead and behind) → push is still attempted and fails; no pull is attempted first.
+- Up-to-date checkout → still pushed (no-op) and logged, as long as it can be pushed.
+- `--workspace` → also push the workspace root when it can be pushed.
 - Push fails → log failure, continue with other checkouts.
 
 ## Sync
 
-**Usage:** `sync [-c <PATTERN...>] [--all]`
+**Usage:** `sync [-c <PATTERN...>] [--all] [--workspace]`
 
-Sync selected checkouts — pull then push. See [Command Arguments](#command-arguments) for `--checkouts` and `--all` behaviour.
+Sync selected checkouts — pull then push. For each checkout that can be pulled, pull it; then, if the pulled checkout can be pushed, push it. As with `pull` and `push`, ahead/behind counts are not gates: an up-to-date checkout is still pulled (no-op) and pushed (no-op), both logged. If the pull fails, the push for that checkout is skipped. See [Command Arguments](#command-arguments) for `--checkouts`, `--all`, and `--workspace` behaviour.
 
 **BDD:**
 
@@ -221,7 +284,7 @@ Feature: Sync checkouts
   Scenario: sync clean checkouts
     Given checkout "Artificial" is cloned on branch "main" and is behind origin by 1 commit
     And checkout "Artificial" has no uncommitted changes
-    When I run "art-workspace-cli sync"
+    When I run "art-workspace-cli sync --all"
     Then checkout "Artificial" is pulled from origin
     And checkout "Artificial" is pushed to origin
     And a pull operation is logged with outcome success
@@ -230,36 +293,55 @@ Feature: Sync checkouts
   Scenario: sync skips dirty checkouts
     Given checkout "Artificial" is cloned on branch "main" and is behind origin by 1 commit
     And checkout "Artificial" has uncommitted changes
-    When I run "art-workspace-cli sync"
+    When I run "art-workspace-cli sync --all"
     Then checkout "Artificial" is not pulled or pushed
     And the Checkout Report lists "Artificial" with state "uncommitted files; 1 commit behind"
 
   Scenario: sync skips checkouts not cloned
     Given checkout "Purrception" is recorded but not cloned
-    When I run "art-workspace-cli sync"
-    Then checkout "Purrception" is skipped with a warning
+    When I run "art-workspace-cli sync --all"
+    Then checkout "Purrception" is skipped silently (no pull or push operation is logged for it)
 
-  Scenario: sync works on up to date checkouts
+  Scenario: sync still pulls and pushes up to date checkouts
     Given checkout "Artificial" is cloned on branch "main" and is up to date with origin
-    When I run "art-workspace-cli sync"
+    When I run "art-workspace-cli sync --all"
     Then a pull operation is logged for "Artificial" (no-op)
-    And no push operation is logged for "Artificial"
+    And a push operation is logged for "Artificial" (no-op)
+
+  Scenario: sync leaves the workspace root unchanged without --workspace
+    Given workspace root is behind origin by 1 commit
+    When I run "art-workspace-cli sync --all"
+    Then workspace root is not pulled or pushed
+
+  Scenario: sync --workspace pulls and pushes the workspace root
+    Given workspace root is behind origin by 1 commit and clean
+    When I run "art-workspace-cli sync --workspace"
+    Then workspace root is pulled from origin
+    And workspace root is pushed to origin
+
+  Scenario: sync skips the workspace push when the workspace pull fails
+    Given workspace root pull fails
+    When I run "art-workspace-cli sync --workspace"
+    Then the workspace pull failure is logged
+    And workspace root is not pushed
 ```
 
 **Edge cases:**
 
-- Checkout not cloned → skip with warning.
+- Checkout not cloned → skip silently (no pull or push operation).
 - Checkout has no remote → skip, report state "no remote".
 - Checkout is dirty (uncommitted changes) → skip, keep "uncommitted files" state.
 - Checkout has merge conflicts → skip, report state "merge conflicts".
-- Pull fails → log failure, skip push for this checkout.
-- Push fails → log failure, continue with other checkouts.
+- Checkout pull fails → log failure, skip push for this checkout.
+- Checkout push fails → log failure, continue with other checkouts.
+- Without `--workspace` the workspace root is left unchanged; with it, the workspace root is pulled then pushed, and a failed workspace pull skips the workspace push.
+- Up-to-date checkout → still pulled and pushed (both no-ops), as long as it can be pulled and pushed.
 
 ## Checkout Run
 
-**Usage:** `checkouts run <command...> [-c <PATTERN...>] [-A, --all]`
+**Usage:** `checkouts run <command> [-c <PATTERN...>] [-a, --all]`
 
-Run an arbitrary shell command in each selected checkout. The command string is the only positional; inner flags must be passed after `--` (e.g. `checkouts run npm run ci -- --filter x`). See [Command Arguments](#command-arguments) for `--checkouts` and `--all` behaviour.
+Run an arbitrary shell command in each selected checkout. `<command>` is a **single** positional argument: quote the whole inner command so it arrives as one string (e.g. `checkouts run "npm run ci -- --filter x" --all`). Inner flags therefore belong inside the quoted string — a bare `--` does not work as an inner-command separator, because words after the first positional are dropped by the argument parser (`checkouts run npm run ci` runs only `npm`). See [Command Arguments](#command-arguments) for `--checkouts` and `--all` behaviour.
 
 **BDD:**
 
@@ -268,7 +350,7 @@ Feature: Run a command across checkouts
   Scenario: run executes the command in matching checkouts
     Given checkout "Artificial" is cloned at "checkouts/artificial"
     And checkout "Purrception" is cloned at "checkouts/purrception"
-    When I run "art-workspace-cli checkouts run touch marker.txt -c art*"
+    When I run "art-workspace-cli checkouts run \"touch marker.txt\" -c art*"
     Then a file "marker.txt" exists in checkout "Artificial"
     And no file "marker.txt" exists in checkout "Purrception"
     And a run operation is logged with outcome success for "Artificial"
@@ -276,28 +358,28 @@ Feature: Run a command across checkouts
   Scenario: run --all executes in every checkout
     Given checkout "Artificial" is cloned
     And checkout "Purrception" is cloned
-    When I run "art-workspace-cli checkouts run touch marker.txt --all"
+    When I run "art-workspace-cli checkouts run \"touch marker.txt\" --all"
     Then a file "marker.txt" exists in checkout "Artificial"
     And a file "marker.txt" exists in checkout "Purrception"
 
   Scenario: run without -c or --all prints usage and exits
-    When I run "art-workspace-cli checkouts run touch marker.txt"
+    When I run "art-workspace-cli checkouts run \"touch marker.txt\""
     Then a usage message is printed
     And no run operation is logged
 
   Scenario: run logs failure on non-zero exit
     Given checkout "Artificial" is cloned
-    When I run "art-workspace-cli checkouts run sh -c 'exit 1' --all"
+    When I run "art-workspace-cli checkouts run \"sh -c 'exit 1'\" --all"
     Then a run operation is logged with outcome failure for "Artificial"
 
   Scenario: run skips uncloned checkouts with a failure
     Given checkout "Purrception" is recorded but not cloned
-    When I run "art-workspace-cli checkouts run touch marker.txt --all"
+    When I run "art-workspace-cli checkouts run \"touch marker.txt\" --all"
     Then a run operation is logged with outcome failure for "Purrception"
     And the failure message is "checkout not cloned"
 
   Scenario: run warns when no checkout matches
-    When I run "art-workspace-cli checkouts run touch marker.txt -c nonexistent"
+    When I run "art-workspace-cli checkouts run \"touch marker.txt\" -c nonexistent"
     Then a warning is printed for "no checkout matches pattern"
     And no run operation is logged
 ```
@@ -309,7 +391,7 @@ Feature: Run a command across checkouts
 - Checkout not cloned → failure operation `checkout not cloned`, continue.
 - Command exits non-zero → failure operation, continue with other checkouts.
 - Spawn error (unknown command) → failure operation, continue.
-- Inner flags must be passed after `--` (e.g. `checkouts run npm run ci -- --filter x`).
+- The inner command is a single quoted positional string; inner flags go inside the quotes (e.g. `checkouts run "npm run ci -- --filter x" --all`). Unquoted multi-word commands lose every word after the first.
 
 ## Repo
 
@@ -397,7 +479,7 @@ Feature: List repositories and their packages
 Three modes:
 
 - **`clone --all`** — bootstrap the workspace by cloning all repos from the workspace record, updating records, and presenting the Checkout Report with Operations Report.
-- **`clone <repo> [<location>]`** — clone a single repo for targeted work. The first argument is the repository name (case-insensitive manifest lookup; an `@scope/` prefix is stripped). The optional second argument is a location suffix: the resolved location is `safePath(<repo> <location>)` (e.g. `clone Artificial foo` → location `artificial foo` → `checkouts/artificial foo`). When omitted, the location defaults to `safePath(<repo>)` (e.g. `checkouts/artificial`). The checkout name is `{repo-name}` at the default location, or `{repo-name} @ {location}` at a custom location. Multiple checkouts of the same repo are not created by `clone` — a repo that already has a checkout at a different location is refused. Refuses when the target location is already used by another checkout.
+- **`clone <repo> [<location>]`** — clone a single repo for targeted work. The first argument is the repository name (case-insensitive manifest lookup; an `@scope/` prefix is stripped). The optional second argument is a location suffix: the resolved location is `safePath(<repo> <location>)` (e.g. `clone Artificial foo` → location `artificial foo` → `checkouts/artificial foo`). When omitted, the location defaults to `safePath(<repo>)` (e.g. `checkouts/artificial`). The checkout name is `{repo-name}` at the default location, or `{repo-name} @ {location}` at a custom location. Cloning a repo that already has a checkout at the **same** location is idempotent (the existing checkout is scanned, not re-cloned); cloning it to a **different** location creates a second checkout. Refuses when the target location is already used by a different checkout, or when the target directory exists without a checkout record.
 - **`clone`** (no args) — status mode: present the Checkout Report and Extraneous Report without cloning.
 
 **BDD:**
@@ -419,7 +501,7 @@ Feature: Clone single repo
   Scenario: clone is idempotent
     Given checkout "Artificial" exists at "checkouts/artificial"
     When I run "art-workspace-cli clone Artificial"
-    Then no new checkout is created
+    Then no new checkout is created (the existing checkout is scanned and reported instead of cloned)
     And the Checkout Report contains "Artificial"
 
   Scenario: unknown repo fails
@@ -431,17 +513,19 @@ Feature: Clone single repo
     When I run "art-workspace-cli clone Artificial foo"
     Then a clone failure is logged for "location artificial foo is already used by checkout 'foo'"
 
-  Scenario: checkout exists at different location
-    Given checkout "Artificial" exists at "checkouts/artificial"
-    When I run "art-workspace-cli clone Artificial custom"
-    Then a clone failure is logged for "checkout for 'Artificial' exists at artificial. Cannot clone to artificial custom"
+  Scenario: target directory exists without a checkout record
+    Given directory "checkouts/artificial" exists but has no checkout record
+    When I run "art-workspace-cli clone Artificial"
+    Then a clone failure is logged for "directory already exists at <targetDir>"
 ```
 
 **Edge cases:**
 
 - Unknown repo name → log `clone` failure: `unknown repo "{name}"`.
-- Repo already has a checkout at a different location → log failure: `checkout for '{repo}' exists at {existing}, cannot clone to {resolved}`.
+- Repo already has a checkout at the same location → idempotent: scan and report it, do not clone again.
+- Repo already has a checkout at a different location → a second checkout is created at the new location (no refusal).
 - Location already used by a different checkout → log failure: `location {loc} is already used by checkout '{name}'`.
+- Target directory exists without a checkout record → log failure: `directory already exists at {targetDir}`.
 - All unhappy paths produce a log operation (success or failure) with a clear message — never a silent return.
 
 ## Branch
@@ -457,32 +541,31 @@ Feature: Branch across checkouts
   Scenario: branch creates new branch in specified checkouts
     Given checkout "Artificial" is cloned on branch "main" at "checkouts/artificial"
     And checkout "Purrception" is cloned on branch "main" at "checkouts/purrception"
-    When I run "art-workspace-cli branch feat/x artificial purrception"
+    When I run "art-workspace-cli branch feat/x --all"
     Then branch "feat/x" exists in checkout "Artificial"
     And branch "feat/x" exists in checkout "Purrception"
     And the Operations Report contains "Artificial | branch"
     And the Operations Report contains "Purrception | branch"
 
-  Scenario: branch defaults to all checkouts when none specified
-    Given checkout "Artificial" is cloned on branch "main"
-    And checkout "Purrception" is cloned on branch "main"
+  Scenario: branch without -c or --all prints usage and runs nothing
     When I run "art-workspace-cli branch feat/x"
-    Then branch "feat/x" exists in checkout "Artificial"
-    And branch "feat/x" exists in checkout "Purrception"
+    Then a usage message is printed
+    And a command failure operation is logged
+    And no branch operation is logged
 
   Scenario: branch switches to existing branch
     Given checkout "Artificial" has branch "feat/x"
-    When I run "art-workspace-cli branch feat/x artificial"
+    When I run "art-workspace-cli branch feat/x -c artificial"
     Then the Operations Report contains "Artificial | branch | switched to feat/x"
 
-  Scenario: unknown location logs failure
-    When I run "art-workspace-cli branch feat/x unknown-location"
-    Then the Operations Report contains "branch | failure"
-    And the failure message is "not cloned"
+  Scenario: pattern matching no checkout warns and skips
+    When I run "art-workspace-cli branch feat/x -c unknown-location"
+    Then a warning is printed for "no checkout matches pattern"
+    And no branch operation is logged
 
   Scenario: uncloned checkout logs failure
     Given checkout "Artificial" is recorded but not cloned
-    When I run "art-workspace-cli branch feat/x artificial"
+    When I run "art-workspace-cli branch feat/x -c artificial"
     Then the Operations Report contains "Artificial | branch | failure"
     And the failure message is "checkout not cloned"
 ```
@@ -495,6 +578,8 @@ Feature: Branch across checkouts
 - Uncommitted changes → `git checkout` may fail; the error is logged as a branch failure, continue.
 
 ## Link
+
+**Implementation status:** stubbed — the CLI entry point exists but takes no arguments yet; it logs a placeholder `linked` operation (empty package and target) and prints `link command - TODO`. The BDD below is the designed behaviour, not yet implemented.
 
 **Usage:** `link <location> <package> [<target>]`
 
@@ -558,6 +643,8 @@ Feature: Link a local package into a target checkout
 
 ## Links
 
+**Implementation status:** designed only — there is no `links` command or entry point in the CLI yet. The BDD below is the designed behaviour, not yet implemented.
+
 **Usage:** `links`
 
 Show symlink sources. Scan the workspace root `node_modules` and the `node_modules` of every known repository's projects (project records at `{checkout}/_records/`; resolve `{checkout-location}/{project-path}/node_modules`). For each entry that is a symlink — including scoped `@scope/pkg` subdirectories — collect a link (`package`, `location`). Present the Symlink Report.
@@ -596,6 +683,8 @@ Feature: Show symlink sources
 - `links` is read-only: no operations are logged.
 
 ## Unlink
+
+**Implementation status:** stubbed — the CLI entry point exists but takes no arguments yet; it logs a placeholder `unlink` operation (empty package and target) and prints `unlink command - TODO`. The BDD below is the designed behaviour, not yet implemented.
 
 **Usage:** `unlink <location> <package> [<target>]`
 
@@ -645,6 +734,8 @@ Feature: Unlink a local package from a target checkout
 
 ## Publish
 
+**Implementation status:** stubbed — the CLI entry point exists (with `--auto`) but only logs a placeholder `publish` operation (empty package and version) and prints `publish command - TODO`. The BDD below is the designed behaviour, not yet implemented.
+
 **Usage:** `publish [--auto]`
 
 Push repos and publish packages to npm. Procedure: load existing checkouts → scan all → for each checkout: if `--auto`, push clean unpushed repos → read the checkout's project records (project → namespaces → packages) → check each package's version on npm → if `--auto`, publish unpublished packages → present Checkout Report + Operations Report.
@@ -693,6 +784,24 @@ Feature: Publish packages
 - `npm publish` fails → report error, continue with other packages.
 - OTP required → error if `--auto`.
 
+## Test Coverage
+
+Which designed behaviour is actually tested (unit tests under `src/**/*.test.ts`, CLI integration tests under `test/`), and what is flagged untested. "Command level" means the `run*` handler tests; several behaviours are covered at the `do*` operation or `git` layer instead.
+
+| Command                       | Tested                                                                                                                                                                                                                                                                                                                                                                                     | Flagged untested / notes                                                                                                                                                                                                                                        |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `init`                        | Both BDD scenarios (`runInit.test.ts`): creates manifest with defaults; refuses overwrite.                                                                                                                                                                                                                                                                                                 | —                                                                                                                                                                                                                                                               |
+| `sanity`                      | Reports, dirty/detached/conflict surfacing, `--auto` push-clean / not-dirty, workspace behind detection, `--auto` workspace sync, dirty workspace not pulled, workspace pull failure logged and continued, extraneous report, `--refetch`, workspace-issue filtering (`runSanity.test.ts`).                                                                                                | Workspace-root `no remote` / `detached HEAD` report states are covered at the scan layer, not at sanity-command level.                                                                                                                                          |
+| `pull`                        | Command level: no-target failure, pattern-only pull, `--workspace` pull (`runPull.test.ts`). Pull-failure logging at operation level (`doPullCheckout.test.ts`).                                                                                                                                                                                                                           | Dirty / not-cloned / no-remote skips and the up-to-date still-pulls behaviour are not covered at command level (up-to-date pull-then-push is covered via `sync`).                                                                                               |
+| `push`                        | Command level: no-target failure, pattern-only push, `--workspace` push (`runPush.test.ts`). No-remote push failure at operation level (`doPushCheckout.test.ts`).                                                                                                                                                                                                                         | Dirty / not-cloned skips, up-to-date still-pushes, and the diverged push-fails-without-pulling behaviour are not covered at command level.                                                                                                                      |
+| `sync`                        | Clean pull+push, stale-tracking-ref recovery, dirty skip, not-cloned skip, up-to-date still pulls and pushes, workspace absent/present, workspace pull failure skips push (`runSync.test.ts`).                                                                                                                                                                                             | Checkout-level pull failure skipping its push (the workspace variant is tested).                                                                                                                                                                                |
+| `checkouts run`               | All six BDD scenarios at handler level (`runCheckoutsRun.test.ts`), plus missing-command-argument and `--all` acceptance at CLI level (`test/integration.test.ts`). Execution, non-zero exit, and not-cloned handling are also covered without git fixtures at the operation level (`doCheckoutRun.test.ts`).                                                                              | Quoted multi-word inner commands with inner flags (e.g. `"npm run ci -- --filter x"`) have no CLI-level test; the unquoted form silently drops words after the first (see Checkout Run above). Spawn-error (unknown command) handling is not explicitly tested. |
+| `repo`                        | Single checkout, defaults-to-all, grouping of repository+package reports, no project records, unknown checkout warn/skip, missing namespace/package warns, missing `package.json`, npm-info failure (`runRepo.test.ts`).                                                                                                                                                                   | Two checkouts of the same repository keeping distinct versions has no direct case.                                                                                                                                                                              |
+| `clone`                       | `clone --all`, single-repo clone leaving others untouched, record written under `_records/checkouts/`, status mode (`runClone.test.ts`); empty repo list and existing-destination adoption (`cloneAll`); unknown repo, custom location, location-taken and directory-exists failures (`cloneSpecific`); empty/non-empty status (`cloneStatus`); exists/missing-no-repo (`cloneIfMissing`). | Cloning the same repo to a second location (creates a second checkout; see Clone above) has no direct case.                                                                                                                                                     |
+| `branch`                      | No-target usage, single-checkout create, `--all`, wildcard pattern, no-match warn/skip, not-cloned failure, checkout-without-repository-record still branches, switch-to-existing (`runBranch.test.ts`).                                                                                                                                                                                   | Uncommitted-changes checkout failure (edge case below) has no direct case.                                                                                                                                                                                      |
+| `link` / `unlink` / `publish` | Only that the stub logs its TODO status (`runLink` / `runUnlink` / `runPublish` tests).                                                                                                                                                                                                                                                                                                    | All designed BDD above is unimplemented.                                                                                                                                                                                                                        |
+| `links`                       | —                                                                                                                                                                                                                                                                                                                                                                                          | No command exists.                                                                                                                                                                                                                                              |
+
 ## Constraints
 
 - Each repo alone: `git clone <repo>` + `npm install` + `npm run ci` passes without the workspace.
@@ -700,5 +809,6 @@ Feature: Publish packages
 
 ## Implementation Status
 
-- **Implemented:** `clone` (all / specific / status), `sanity` (scan + `--auto` push), and `branch` (create/switch across checkouts), on top of the shared data model and reports.
-- **Stubbed:** `link`, `unlink`, `publish` — command entry points exist but print "TODO"; the procedures above are the designed behaviour (from `artificials/plan/art-works/_roadmap/_architect.md` use cases and the pseudo contract).
+- **Implemented:** `init` (create-or-refuse `.art-workspace.mts`), `clone` (all / specific / status), `sanity` (scan + `--refetch` + `--auto` workspace sync and push-ahead), `pull`, `push`, and `sync` (each with `-c` / `--all` selection and `-w, --workspace`), `checkouts run` (quoted inner command, `-c` / `--all`), `repo` (repository + package state reports), and `branch` (create/switch across checkouts), on top of the shared data model and reports.
+- **Stubbed:** `link`, `unlink`, `publish` — CLI entry points exist but only log a placeholder operation with empty package/target/version fields and print `{command} command - TODO`; the procedures and BDD above are the designed behaviour (from `artificials/plan/art-works/_roadmap/_architect.md` use cases and the pseudo contract), not yet implemented.
+- **Designed only:** `links` — no CLI command exists yet; the section above is the designed behaviour.
