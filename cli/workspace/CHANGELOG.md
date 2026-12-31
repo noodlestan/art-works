@@ -1,5 +1,19 @@
 # CHANGELOG
 
+## 0.3.4
+
+### Fixed
+
+- **Checkout records location:** `clone` writes checkout records to `_records/checkouts/` instead of the `_records/` root.
+
+### Added
+
+- **`data.checkoutRecordsPath`:** directory for checkout records, relative to `data.store.basePath` (default `'checkouts'`).
+
+### Removed
+
+- **`data.template`:** unused checkout record template option removed from config, defaults, and `init` manifest.
+
 ## 0.3.3
 
 ### Changed
