@@ -63,7 +63,7 @@ Where `recordsPattern` is:
 }
 ```
 
-A relative `data.store.basePath` resolves against `root.path`; an absolute path is kept as-is. A relative `data.checkoutRecordsPath` resolves against the resolved `data.store.basePath`; an absolute path is kept as-is.
+A relative `data.store.basePath` resolves against `root.path`; an absolute path is kept as-is. A relative `data.checkoutRecordsPath` resolves against the resolved `data.store.basePath`; an absolute path is kept as-is. Checkout records are discovered under `data.store.basePath`; when they live in a gitignored directory, set `gitignore: false` in the store pattern so discovery still includes them.
 
 ## Record Discovery
 

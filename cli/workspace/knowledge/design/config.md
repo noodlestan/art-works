@@ -34,7 +34,7 @@ Applied by `defineConfig` whenever the manifest omits a field:
 | `data.store`               | `{ basePath: '_records/', patterns: [recordsPattern] }` |
 | `data.checkoutRecordsPath` | `'checkouts'` — resolved against `data.store.basePath`  |
 
-A relative `data.store.basePath` resolves against `root.path`; an absolute path is kept as-is. A relative `data.checkoutRecordsPath` resolves against the resolved `data.store.basePath` (default `_records/checkouts`); an absolute path is kept as-is. Checkout records are discovered recursively under `data.store.basePath`, so `data.checkoutRecordsPath` must stay inside it.
+A relative `data.store.basePath` resolves against `root.path`; an absolute path is kept as-is. A relative `data.checkoutRecordsPath` resolves against the resolved `data.store.basePath` (default `_records/checkouts`); an absolute path is kept as-is. Checkout records are discovered recursively under `data.store.basePath`, so `data.checkoutRecordsPath` must stay inside it. When checkout records live in a gitignored directory, set `gitignore: false` in the store pattern (as the workspace manifest does) so discovery still includes them.
 
 Record discovery, applied to each entry under `discover.records`:
 
