@@ -1,25 +1,72 @@
-import { existsSync } from 'node:fs';
-import { join } from 'node:path';
-
+import { createOperationFailure, createOperationSuccess } from '@art-lib/operations';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { readCheckout } from '../../private/present/private/readCheckout.js';
+import { doCheckoutRun } from '../../private/commands/checkouts/doCheckoutRun.js';
+import { createCheckoutRunOperation } from '../../private/operations/createCheckoutRunOperation.js';
+import { scanCheckoutState } from '../../private/scan/scanCheckoutState.js';
+import { makeCheckoutFixture } from '../../test/helpers/checkout/makeCheckoutFixture.js';
+import { makeCheckoutScanFixture } from '../../test/helpers/checkout/makeCheckoutScanFixture.js';
 import { createWorkspaceContextMock } from '../../test/helpers/context/createWorkspaceContextMock.js';
-import { makeGitBareRepo } from '../../test/helpers/git/makeGitBareRepo.js';
-import { makeGitRepoFromBare } from '../../test/helpers/git/makeGitRepoFromBare.js';
-import { writeCheckoutRecordFixture } from '../../test/helpers/records/writeCheckoutRecordFixture.js';
-import { writeRepoRecordFixture } from '../../test/helpers/records/writeRepoRecordFixture.js';
 import { makeTempDir } from '../../test/helpers/tempDirs/makeTempDir.js';
 import { removeTempDirs } from '../../test/helpers/tempDirs/removeTempDirs.js';
 
 import { runCheckoutsRun } from './runCheckoutsRun.js';
 
+vi.mock('../../private/resources/repository/loadRepositoryRecords.js', () => ({
+	loadRepositoryRecords: vi.fn(async () => []),
+}));
+vi.mock('../../private/resources/checkout/loadCheckoutRecords.js', () => ({
+	loadCheckoutRecords: vi.fn(async () => []),
+}));
+vi.mock('../../private/store/hydrateStoreFromRecords.js', () => ({
+	hydrateStoreFromRecords: vi.fn(),
+}));
+vi.mock('../../private/scan/scanCheckoutState.js', () => ({ scanCheckoutState: vi.fn() }));
+vi.mock('../../private/commands/checkouts/doCheckoutRun.js', () => ({ doCheckoutRun: vi.fn() }));
+
 const tempDirs: string[] = [];
 
+function createContext(...args: Parameters<typeof createWorkspaceContextMock>) {
+	const ctx = createWorkspaceContextMock(...args);
+	vi.mocked(ctx.operations.all).mockReturnValue([]);
+	return ctx;
+}
+
+function addCheckout(
+	ctx: ReturnType<typeof createContext>,
+	name: string,
+	location: string,
+	scenarios: Parameters<typeof makeCheckoutScanFixture>[0] = [],
+) {
+	ctx.store.addCheckout(
+		makeCheckoutFixture({
+			record: { name, location, branch: 'main', repository: undefined },
+			path: `/checkouts/${location}`,
+			scan: makeCheckoutScanFixture(scenarios),
+		}),
+	);
+}
+
 beforeEach(() => {
+	vi.clearAllMocks();
 	vi.spyOn(console, 'info').mockImplementation(() => {});
 	vi.spyOn(console, 'warn').mockImplementation(() => {});
 	vi.spyOn(console, 'error').mockImplementation(() => {});
+	vi.mocked(scanCheckoutState).mockImplementation(async (_ctx, checkout) => checkout);
+	// Mirrors doCheckoutRun's logging contract; execution itself is covered
+	// for real in doCheckoutRun.test.ts.
+	vi.mocked(doCheckoutRun).mockImplementation(async (ctx, checkout, command) => {
+		const pending = createCheckoutRunOperation(checkout, command);
+		ctx.operations.log(pending);
+		if (!checkout.scan?.state('exists').exists) {
+			ctx.operations.log(createOperationFailure(pending, new Error('checkout not cloned')));
+		} else if (command.includes('exit 1')) {
+			ctx.operations.log(createOperationFailure(pending, new Error('Exit code: 1')));
+		} else {
+			ctx.operations.log(createOperationSuccess(pending));
+		}
+		return checkout;
+	});
 });
 
 afterEach(async () => {
@@ -29,94 +76,57 @@ afterEach(async () => {
 
 describe('checkouts run command', () => {
 	it('WHEN neither -c nor --all is provided, it prints usage and runs nothing', async () => {
-		const workspaceDir = makeTempDir(tempDirs);
-		const ctx = createWorkspaceContextMock(workspaceDir);
-		vi.mocked(ctx.operations.all).mockReturnValue([]);
-		const { dir: bareDir } = await makeGitBareRepo(tempDirs);
-		const repoDir = join(workspaceDir, ctx.config.checkouts.path, 'art');
-		await makeGitRepoFromBare(tempDirs, bareDir, { dir: repoDir });
-		writeRepoRecordFixture(workspaceDir, 'Art', bareDir);
-		writeCheckoutRecordFixture(workspaceDir, 'Art', 'Art', 'art');
+		const ctx = createContext(makeTempDir(tempDirs));
 
 		await runCheckoutsRun(ctx, { command: 'touch marker.txt' });
 
-		const expectedPendingOp = expect.objectContaining({ operation: 'command', outcome: 'pending' });
-		expect(ctx.operations.log).toHaveBeenCalledWith(expectedPendingOp);
-		const expectedFailureOp = expect.objectContaining({ operation: 'command', outcome: 'failure' });
-		expect(ctx.operations.log).toHaveBeenCalledWith(expectedFailureOp);
-		expect(existsSync(join(repoDir, 'marker.txt'))).toBe(false);
+		expect(ctx.operations.log).toHaveBeenCalledWith(
+			expect.objectContaining({ operation: 'command', outcome: 'pending' }),
+		);
+		expect(ctx.operations.log).toHaveBeenCalledWith(
+			expect.objectContaining({ operation: 'command', outcome: 'failure' }),
+		);
 		expect(console.error).toHaveBeenCalledWith(expect.stringContaining('Usage: Use '));
+		expect(doCheckoutRun).not.toHaveBeenCalled();
 	});
 
 	it('WHEN --all is provided, it runs the command in every checkout', async () => {
-		const workspaceDir = makeTempDir(tempDirs);
-		const ctx = createWorkspaceContextMock(workspaceDir);
-		vi.mocked(ctx.operations.all).mockReturnValue([]);
-		const { dir: artBare } = await makeGitBareRepo(tempDirs);
-		const { dir: purrBare } = await makeGitBareRepo(tempDirs);
-		const artDir = join(workspaceDir, ctx.config.checkouts.path, 'art');
-		const purrDir = join(workspaceDir, ctx.config.checkouts.path, 'purr');
-		await makeGitRepoFromBare(tempDirs, artBare, { dir: artDir });
-		await makeGitRepoFromBare(tempDirs, purrBare, { dir: purrDir });
-		writeRepoRecordFixture(workspaceDir, 'Art', artBare);
-		writeCheckoutRecordFixture(workspaceDir, 'Art', 'Art', 'art');
-		writeRepoRecordFixture(workspaceDir, 'Purrception', purrBare);
-		writeCheckoutRecordFixture(workspaceDir, 'Purrception', 'Purrception', 'purr');
+		const ctx = createContext(makeTempDir(tempDirs));
+		addCheckout(ctx, 'Art', 'art');
+		addCheckout(ctx, 'Purrception', 'purr');
 
 		await runCheckoutsRun(ctx, { command: 'touch marker.txt', all: true });
 
-		const successfulRuns = vi
-			.mocked(ctx.operations.log)
-			.mock.calls.filter(
-				([operation]) => operation.operation === 'run' && operation.outcome === 'success',
-			);
-		expect(existsSync(join(artDir, 'marker.txt'))).toBe(true);
-		expect(existsSync(join(purrDir, 'marker.txt'))).toBe(true);
-		expect(successfulRuns).toHaveLength(2);
+		expect(doCheckoutRun).toHaveBeenCalledTimes(2);
+		expect(doCheckoutRun).toHaveBeenCalledWith(
+			ctx,
+			expect.objectContaining({ record: expect.objectContaining({ name: 'Art' }) }),
+			'touch marker.txt',
+		);
+		expect(ctx.operations.log).toHaveBeenCalledWith(
+			expect.objectContaining({ operation: 'run', outcome: 'success' }),
+		);
 	});
 
 	it('WHEN a pattern is provided, it runs only in matching checkouts', async () => {
-		const workspaceDir = makeTempDir(tempDirs);
-		const ctx = createWorkspaceContextMock(workspaceDir);
-		vi.mocked(ctx.operations.all).mockReturnValue([]);
-		const { dir: artBare } = await makeGitBareRepo(tempDirs);
-		const { dir: purrBare } = await makeGitBareRepo(tempDirs);
-		const artDir = join(workspaceDir, ctx.config.checkouts.path, 'art');
-		const purrDir = join(workspaceDir, ctx.config.checkouts.path, 'purr');
-		await makeGitRepoFromBare(tempDirs, artBare, { dir: artDir });
-		await makeGitRepoFromBare(tempDirs, purrBare, { dir: purrDir });
-		writeRepoRecordFixture(workspaceDir, 'Art', artBare);
-		writeCheckoutRecordFixture(workspaceDir, 'Art', 'Art', 'art');
-		writeRepoRecordFixture(workspaceDir, 'Purrception', purrBare);
-		writeCheckoutRecordFixture(workspaceDir, 'Purrception', 'Purrception', 'purr');
+		const ctx = createContext(makeTempDir(tempDirs));
+		addCheckout(ctx, 'Art', 'art');
+		addCheckout(ctx, 'Purrception', 'purr');
 
 		await runCheckoutsRun(ctx, { command: 'touch marker.txt', checkouts: ['art*'] });
 
-		const successfulRun = vi
-			.mocked(ctx.operations.log)
-			.mock.calls.find(
-				([operation]) => operation.operation === 'run' && operation.outcome === 'success',
-			)?.[0];
-		expect(existsSync(join(artDir, 'marker.txt'))).toBe(true);
-		expect(existsSync(join(purrDir, 'marker.txt'))).toBe(false);
-		expect(successfulRun).toBeDefined();
-		expect(readCheckout(successfulRun?.data)?.record.name).toBe('Art');
+		expect(doCheckoutRun).toHaveBeenCalledTimes(1);
+		expect(doCheckoutRun).toHaveBeenCalledWith(
+			ctx,
+			expect.objectContaining({ record: expect.objectContaining({ name: 'Art' }) }),
+			'touch marker.txt',
+		);
 	});
 
 	it('WHEN the command exits non-zero, it logs a failure for each checkout', async () => {
-		const workspaceDir = makeTempDir(tempDirs);
-		const ctx = createWorkspaceContextMock(workspaceDir);
-		vi.mocked(ctx.operations.all).mockReturnValue([]);
-		const { dir: artBare } = await makeGitBareRepo(tempDirs);
-		const { dir: purrBare } = await makeGitBareRepo(tempDirs);
-		const artDir = join(workspaceDir, ctx.config.checkouts.path, 'art');
-		const purrDir = join(workspaceDir, ctx.config.checkouts.path, 'purr');
-		await makeGitRepoFromBare(tempDirs, artBare, { dir: artDir });
-		await makeGitRepoFromBare(tempDirs, purrBare, { dir: purrDir });
-		writeRepoRecordFixture(workspaceDir, 'Art', artBare);
-		writeCheckoutRecordFixture(workspaceDir, 'Art', 'Art', 'art');
-		writeRepoRecordFixture(workspaceDir, 'Purrception', purrBare);
-		writeCheckoutRecordFixture(workspaceDir, 'Purrception', 'Purrception', 'purr');
+		const ctx = createContext(makeTempDir(tempDirs));
+		addCheckout(ctx, 'Art', 'art');
+		addCheckout(ctx, 'Purrception', 'purr');
 
 		await runCheckoutsRun(ctx, { command: 'sh -c "exit 1"', all: true });
 
@@ -125,40 +135,32 @@ describe('checkouts run command', () => {
 			.mock.calls.filter(
 				([operation]) => operation.operation === 'run' && operation.outcome === 'failure',
 			);
-		const firstFailure = failedRuns[0]?.[0];
 		expect(failedRuns).toHaveLength(2);
-		expect(firstFailure?.text()).toContain('Exit code: 1');
-	});
-
-	it('WHEN no checkout matches the pattern, it warns and executes nothing', async () => {
-		const workspaceDir = makeTempDir(tempDirs);
-		const ctx = createWorkspaceContextMock(workspaceDir);
-		vi.mocked(ctx.operations.all).mockReturnValue([]);
-
-		await runCheckoutsRun(ctx, { command: 'touch marker.txt', checkouts: ['nonexistent'] });
-
-		const runCalls = vi
-			.mocked(ctx.operations.log)
-			.mock.calls.filter(([operation]) => operation.operation === 'run');
-		expect(runCalls).toHaveLength(0);
-		expect(console.warn).toHaveBeenCalledWith('no checkout matches pattern: "nonexistent"');
+		expect(failedRuns[0]?.[0].text()).toContain('Exit code: 1');
 	});
 
 	it('WHEN a checkout is recorded but not cloned, it logs a failure operation', async () => {
-		const workspaceDir = makeTempDir(tempDirs);
-		const ctx = createWorkspaceContextMock(workspaceDir);
-		vi.mocked(ctx.operations.all).mockReturnValue([]);
-		writeRepoRecordFixture(workspaceDir, 'Missing', 'git@example.com:missing.git');
-		writeCheckoutRecordFixture(workspaceDir, 'Missing', 'Missing', 'missing');
+		const ctx = createContext(makeTempDir(tempDirs));
+		addCheckout(ctx, 'Missing', 'missing', ['not-cloned']);
 
 		await runCheckoutsRun(ctx, { command: 'touch marker.txt', all: true });
 
+		expect(doCheckoutRun).toHaveBeenCalledTimes(1);
 		const failure = vi
 			.mocked(ctx.operations.log)
 			.mock.calls.find(
 				([operation]) => operation.operation === 'run' && operation.outcome === 'failure',
 			)?.[0];
-		expect(failure).toBeDefined();
 		expect(failure?.text()).toContain('checkout not cloned');
+	});
+
+	it('WHEN no checkout matches the pattern, it warns and executes nothing', async () => {
+		const ctx = createContext(makeTempDir(tempDirs));
+		addCheckout(ctx, 'Art', 'art');
+
+		await runCheckoutsRun(ctx, { command: 'touch marker.txt', checkouts: ['nonexistent'] });
+
+		expect(console.warn).toHaveBeenCalledWith('no checkout matches pattern: "nonexistent"');
+		expect(doCheckoutRun).not.toHaveBeenCalled();
 	});
 });

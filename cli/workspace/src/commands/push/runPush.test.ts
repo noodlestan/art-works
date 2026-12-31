@@ -1,20 +1,39 @@
-import { existsSync } from 'node:fs';
-import { join } from 'node:path';
-
-import { simpleGit } from 'simple-git';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { doPushCheckout } from '../../private/commands/checkouts/doPushCheckout.js';
+import { doPushWorkspaceCheckout } from '../../private/commands/workspaces/doPushWorkspaceCheckout.js';
+import { scanWorkspaceCheckout } from '../../private/commands/workspaces/scanWorkspaceCheckout.js';
+import { scanCheckoutState } from '../../private/scan/scanCheckoutState.js';
+import { makeCheckoutFixture } from '../../test/helpers/checkout/makeCheckoutFixture.js';
+import { makeCheckoutScanFixture } from '../../test/helpers/checkout/makeCheckoutScanFixture.js';
 import { makeWorkspaceCheckoutFixture } from '../../test/helpers/checkout/makeWorkspaceCheckoutFixture.js';
 import { createWorkspaceContextMock } from '../../test/helpers/context/createWorkspaceContextMock.js';
-import { advanceGitRepoByOneCommit } from '../../test/helpers/git/advanceGitRepoByOneCommit.js';
-import { makeGitBareRepo } from '../../test/helpers/git/makeGitBareRepo.js';
-import { makeGitRepoFromBare } from '../../test/helpers/git/makeGitRepoFromBare.js';
-import { writeCheckoutRecordFixture } from '../../test/helpers/records/writeCheckoutRecordFixture.js';
-import { writeRepoRecordFixture } from '../../test/helpers/records/writeRepoRecordFixture.js';
 import { makeTempDir } from '../../test/helpers/tempDirs/makeTempDir.js';
 import { removeTempDirs } from '../../test/helpers/tempDirs/removeTempDirs.js';
 
 import { runPush } from './runPush.js';
+
+vi.mock('../../private/resources/repository/loadRepositoryRecords.js', () => ({
+	loadRepositoryRecords: vi.fn(async () => []),
+}));
+vi.mock('../../private/resources/checkout/loadCheckoutRecords.js', () => ({
+	loadCheckoutRecords: vi.fn(async () => []),
+}));
+vi.mock('../../private/store/hydrateStoreFromRecords.js', () => ({
+	hydrateStoreFromRecords: vi.fn(),
+}));
+vi.mock('../../private/scan/scanCheckoutState.js', () => ({
+	scanCheckoutState: vi.fn(),
+}));
+vi.mock('../../private/commands/checkouts/doPushCheckout.js', () => ({
+	doPushCheckout: vi.fn(),
+}));
+vi.mock('../../private/commands/workspaces/scanWorkspaceCheckout.js', () => ({
+	scanWorkspaceCheckout: vi.fn(),
+}));
+vi.mock('../../private/commands/workspaces/doPushWorkspaceCheckout.js', () => ({
+	doPushWorkspaceCheckout: vi.fn(),
+}));
 
 const tempDirs: string[] = [];
 
@@ -24,26 +43,29 @@ function createContext(...args: Parameters<typeof createWorkspaceContextMock>) {
 	return ctx;
 }
 
-async function setupAheadCheckout(workspaceDir: string, location: string) {
-	const { dir: bareDir } = await makeGitBareRepo(tempDirs);
-	const repoDir = join(workspaceDir, 'checkouts', location);
-	await makeGitRepoFromBare(tempDirs, bareDir, { dir: repoDir });
-	await advanceGitRepoByOneCommit(repoDir, `${location}-ahead.txt`);
-	writeRepoRecordFixture(workspaceDir, location, bareDir);
-	writeCheckoutRecordFixture(workspaceDir, location, location, location);
-	return { bareDir, repoDir };
-}
-
-async function checkoutHasFile(bareDir: string, fileName: string) {
-	const verifyDir = makeTempDir(tempDirs);
-	await simpleGit(verifyDir).clone(bareDir, verifyDir);
-	return existsSync(join(verifyDir, fileName));
+function addCheckout(
+	ctx: ReturnType<typeof createContext>,
+	location: string,
+	scenarios: Parameters<typeof makeCheckoutScanFixture>[0] = [],
+) {
+	ctx.store.addCheckout(
+		makeCheckoutFixture({
+			record: { name: location, location, branch: 'main', repository: undefined },
+			path: `/checkouts/${location}`,
+			scan: makeCheckoutScanFixture(scenarios),
+		}),
+	);
 }
 
 beforeEach(() => {
+	vi.clearAllMocks();
 	vi.spyOn(console, 'info').mockImplementation(() => {});
 	vi.spyOn(console, 'warn').mockImplementation(() => {});
 	vi.spyOn(console, 'error').mockImplementation(() => {});
+	vi.mocked(scanCheckoutState).mockImplementation(async (_ctx, checkout) => checkout);
+	vi.mocked(doPushCheckout).mockImplementation(async (_ctx, checkout) => checkout);
+	vi.mocked(scanWorkspaceCheckout).mockImplementation(async ctx => ctx.workspace ?? null);
+	vi.mocked(doPushWorkspaceCheckout).mockImplementation(async ctx => ctx.workspace ?? null);
 });
 
 afterEach(async () => {
@@ -53,46 +75,50 @@ afterEach(async () => {
 
 describe('runPush', () => {
 	it('WHEN no target is selected, it logs a command failure', async () => {
-		// Setup
-		const workspaceDir = makeTempDir(tempDirs);
-		const ctx = createContext(workspaceDir);
+		const ctx = createContext(makeTempDir(tempDirs));
+		addCheckout(ctx, 'alpha');
 
-		// Exercise
 		await runPush(ctx, {});
 
-		// Assertions
-		const expectedFailureOp = expect.objectContaining({ operation: 'command', outcome: 'failure' });
-		expect(ctx.operations.log).toHaveBeenCalledWith(expectedFailureOp);
+		expect(ctx.operations.log).toHaveBeenCalledWith(
+			expect.objectContaining({ operation: 'command', outcome: 'failure' }),
+		);
+		expect(doPushCheckout).not.toHaveBeenCalled();
 	});
 
 	it('WHEN a checkout pattern is selected, it pushes only matching checkouts', async () => {
-		// Setup
-		const workspaceDir = makeTempDir(tempDirs);
-		const ctx = createContext(workspaceDir);
-		const alpha = await setupAheadCheckout(workspaceDir, 'alpha');
-		const beta = await setupAheadCheckout(workspaceDir, 'beta');
+		const ctx = createContext(makeTempDir(tempDirs));
+		addCheckout(ctx, 'alpha', ['ahead']);
+		addCheckout(ctx, 'beta', ['ahead']);
 
-		// Exercise
 		await runPush(ctx, { checkouts: ['alpha'] });
 
-		// Assertions
-		expect(await checkoutHasFile(alpha.bareDir, 'alpha-ahead.txt')).toBe(true);
-		expect(await checkoutHasFile(beta.bareDir, 'beta-ahead.txt')).toBe(false);
+		expect(doPushCheckout).toHaveBeenCalledTimes(1);
+		expect(doPushCheckout).toHaveBeenCalledWith(
+			ctx,
+			expect.objectContaining({ record: expect.objectContaining({ location: 'alpha' }) }),
+		);
+	});
+
+	it('WHEN a checkout cannot be pushed, it is not pushed', async () => {
+		const ctx = createContext(makeTempDir(tempDirs));
+		addCheckout(ctx, 'dirty', ['ahead', 'uncommitted']);
+		addCheckout(ctx, 'missing', ['not-cloned']);
+
+		await runPush(ctx, { all: true });
+
+		expect(doPushCheckout).not.toHaveBeenCalled();
 	});
 
 	it('WHEN the workspace option is selected, it pushes the workspace checkout', async () => {
-		// Setup
 		const workspaceDir = makeTempDir(tempDirs);
-		const { dir: bareDir } = await makeGitBareRepo(tempDirs);
-		await makeGitRepoFromBare(tempDirs, bareDir, { dir: workspaceDir });
-		await advanceGitRepoByOneCommit(workspaceDir, 'workspace-ahead.txt');
 		const workspace = makeWorkspaceCheckoutFixture(workspaceDir);
 		const ctx = createContext(workspaceDir, workspace);
 
-		// Exercise
 		await runPush(ctx, { workspace: true });
 
-		// Assertions
-		expect(await checkoutHasFile(bareDir, 'workspace-ahead.txt')).toBe(true);
+		expect(scanWorkspaceCheckout).toHaveBeenCalledTimes(1);
+		expect(doPushWorkspaceCheckout).toHaveBeenCalledTimes(1);
+		expect(doPushCheckout).not.toHaveBeenCalled();
 	});
 });
