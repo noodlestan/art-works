@@ -30,6 +30,7 @@ const INIT_MANIFEST_SOURCE = `export default {
 				},
 			],
 		},
+		checkoutRecordsPath: 'checkouts',
 		template: '.agents/domains/workspace/templates/checkout.art.njk',
 	},
 	discover: {

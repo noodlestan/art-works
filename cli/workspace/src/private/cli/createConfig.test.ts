@@ -55,6 +55,7 @@ describe('createConfig', () => {
 		expect(config.root.path).toBe(parent);
 		expect(config.checkouts.path).toBe('manifest-checkouts');
 		expect(config.data.store.basePath).toBe(resolve(parent, '_records/'));
+		expect(config.data.checkoutRecordsPath).toBe(resolve(parent, '_records/checkouts'));
 		expect(vi.mocked(console.info)).toHaveBeenCalledWith(
 			`Running from config at ${join(parent, MANIFEST_FILE)}`,
 		);
@@ -67,6 +68,7 @@ describe('createConfig', () => {
 
 		expect(config.root.path).toBe(root);
 		expect(config.checkouts.path).toBe('checkouts');
+		expect(config.data.checkoutRecordsPath).toBe(resolve(root, '_records/checkouts'));
 		expect(config.data.template).toBe('.agents/domains/workspace/templates/checkout.art.njk');
 		expect(vi.mocked(console.info)).toHaveBeenCalledWith('running without config');
 		expect(vi.mocked(console.warn)).toHaveBeenCalledWith(

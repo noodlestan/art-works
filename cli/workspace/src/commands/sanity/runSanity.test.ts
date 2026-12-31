@@ -401,7 +401,7 @@ describe('sanity command', () => {
 		writeRepoRecordFixture(workspaceDir, 'AutoPush', 'git@example.com:autopush.git');
 		writeCheckoutRecordFixture(workspaceDir, 'AutoPush', 'AutoPush', 'autopush');
 
-		writeFileSync(join(workspaceDir, '.gitignore'), 'checkouts/\n');
+		writeFileSync(join(workspaceDir, '.gitignore'), '/checkouts/\n');
 		const rootGit = simpleGit(workspaceDir);
 		await rootGit.add(['.gitignore', '_records/']);
 		await rootGit.commit('workspace records');

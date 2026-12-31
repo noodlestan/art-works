@@ -25,7 +25,7 @@ export async function setupCloneWorkspace(
 		"export default { clone: { path: 'checkouts' }, checkouts: { path: 'checkouts' }, output: { mode: 'quiet' } };\n",
 	);
 
-	rmSync(join(recordsDir, 'art-works-checkout.art'));
+	rmSync(join(recordsDir, 'checkouts', 'art-works-checkout.art'));
 	rmSync(join(recordsDir, 'art-works.art'));
 
 	for (const repository of repositories) {
@@ -35,8 +35,9 @@ export async function setupCloneWorkspace(
 			join(recordsDir, `${repository.location}.art`),
 			`# Module\n\n## Repository: ${repository.name}\n\n**Purpose:** Integration fixture\n\n**Remote:** \`${bareRepo.dir}\`\n`,
 		);
+		mkdirSync(join(recordsDir, 'checkouts'), { recursive: true });
 		writeFileSync(
-			join(recordsDir, `${repository.location}-checkout.art`),
+			join(recordsDir, 'checkouts', `${repository.location}-checkout.art`),
 			`# Module\n\n## Checkout: ${repository.name}\n\n**Repository:** ${repository.name}\n\n**Location:** \`${repository.location}\`\n\n**Branch:** \`main\`\n`,
 		);
 	}

@@ -17,7 +17,7 @@ describe('makeCheckoutFilename', () => {
 
 		const result = makeCheckoutFilename(config, data);
 
-		expect(result).toBe(join(tempDir, '_records/artificial-checkout.art'));
+		expect(result).toBe(join(tempDir, '_records/checkouts/artificial-checkout.art'));
 	});
 
 	it('WHEN the name contains spaces it normalizes them to dashes', () => {
@@ -27,7 +27,7 @@ describe('makeCheckoutFilename', () => {
 
 		const result = makeCheckoutFilename(config, data);
 
-		expect(result).toBe(join(tempDir, '_records/my-checkout-checkout.art'));
+		expect(result).toBe(join(tempDir, '_records/checkouts/my-checkout-checkout.art'));
 	});
 
 	it('WHEN the name has mixed case it lowercases it', () => {
@@ -37,16 +37,16 @@ describe('makeCheckoutFilename', () => {
 
 		const result = makeCheckoutFilename(config, data);
 
-		expect(result).toBe(join(tempDir, '_records/upper-case-checkout.art'));
+		expect(result).toBe(join(tempDir, '_records/checkouts/upper-case-checkout.art'));
 	});
 
-	it('WHEN a filename is made it uses the data store path', () => {
+	it('WHEN a filename is made it uses the checkout records path', () => {
 		const tempDir = makeTempDir(tempDirs);
 		const config = makeWorkspaceConfigFixture(tempDir);
 		const data = { name: 'Foo', location: 'checkouts/foo', branch: 'main' };
 
 		const result = makeCheckoutFilename(config, data);
 
-		expect(result).toBe(join(config.data.store.basePath, 'foo-checkout.art'));
+		expect(result).toBe(join(config.data.checkoutRecordsPath, 'foo-checkout.art'));
 	});
 });

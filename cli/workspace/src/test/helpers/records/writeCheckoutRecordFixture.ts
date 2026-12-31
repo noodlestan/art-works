@@ -8,7 +8,7 @@ export function writeCheckoutRecordFixture(
 	location: string,
 	branch = 'main',
 ): void {
-	const dir = join(tempDir, '_records');
+	const dir = join(tempDir, '_records/checkouts');
 	mkdirSync(dir, { recursive: true });
 	writeFileSync(
 		join(dir, name.toLowerCase().replace(/\s+/g, '-') + '-checkout.art'),

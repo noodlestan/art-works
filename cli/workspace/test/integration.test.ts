@@ -195,6 +195,19 @@ describe('cli integration', () => {
 					expect(existsSync(join(root, 'checkouts', location, 'README.md'))).toBe(true);
 				}
 			});
+
+			it('WHEN given a repository name, writes the checkout record under _records/checkouts', async () => {
+				const { root } = await setupCloneWorkspace(tempDirs);
+
+				const result = await spawnCli({ args: ['clone', 'Alpha', 'custom'], cwd: root });
+
+				expect(result.code).toBe(0);
+				expect(
+					existsSync(join(root, '_records/checkouts/alpha-@-custom-checkout.art')),
+					output(result),
+				).toBe(true);
+				expect(existsSync(join(root, '_records/alpha-@-custom-checkout.art'))).toBe(false);
+			});
 		});
 
 		describe('repo', () => {

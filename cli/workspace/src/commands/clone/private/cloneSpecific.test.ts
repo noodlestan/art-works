@@ -54,12 +54,13 @@ describe('cloneSpecific', () => {
 		await cloneSpecific(ctx, repos, 'Alpha', 'custom');
 
 		const checkout = ctx.store.getCheckoutForLocation('alpha-custom');
-		const recordFile = join(root, '_records/alpha-@-custom-checkout.art');
+		const recordFile = join(root, '_records/checkouts/alpha-@-custom-checkout.art');
 		const recordContents = readFileSync(recordFile, 'utf-8');
 		expect(checkout).toBeDefined();
 		expect(checkout?.record.name).toBe('Alpha @ custom');
 		expect(checkout?.record.location).toBe('alpha-custom');
 		expect(existsSync(recordFile)).toBe(true);
+		expect(existsSync(join(root, '_records/alpha-@-custom-checkout.art'))).toBe(false);
 		expect(recordContents).toContain('**Location:** alpha-custom');
 	});
 

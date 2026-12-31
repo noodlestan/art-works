@@ -1,4 +1,5 @@
 import { mkdirSync } from 'node:fs';
+import { relative } from 'node:path';
 
 import { createRecordsDocument } from '@art-js/records';
 import type { FSRecordFile } from '@art-lib/fs-records';
@@ -9,9 +10,9 @@ import type { Checkout } from '../../store/createCheckout.js';
 import { makeCheckoutFilename } from './private/makeCheckoutFilename.js';
 
 export function makeCheckoutRecordFile(ctx: WorkspaceContext, name: string): FSRecordFile {
-	const basePath = ctx.config.data.store.basePath;
+	const basePath = ctx.config.data.checkoutRecordsPath;
 	const filename = makeCheckoutFilename(ctx.config, { name, location: '', branch: '' });
-	return { filename, basePath, path: filename.replace(`${basePath}/`, '') };
+	return { filename, basePath, path: relative(basePath, filename) };
 }
 
 export async function upsertCheckoutRecord(

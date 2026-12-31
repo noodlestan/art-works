@@ -58,6 +58,19 @@ describe('runClone', () => {
 		expect(existsSync(join(root, 'checkouts', locations[1]))).toBe(false);
 	});
 
+	it('WHEN a repository is cloned to a new location, it writes the record under _records/checkouts', async () => {
+		// Setup
+		const { root } = await setupCloneWorkspace(tempDirs);
+		const ctx = createContext(root);
+
+		// Exercise
+		await runClone(ctx, { repoName: 'Alpha', checkoutInput: 'custom' });
+
+		// Assertions
+		expect(existsSync(join(root, '_records/checkouts/alpha-@-custom-checkout.art'))).toBe(true);
+		expect(existsSync(join(root, '_records/alpha-@-custom-checkout.art'))).toBe(false);
+	});
+
 	it('WHEN no target is selected, it reports status without cloning repositories', async () => {
 		// Setup
 		const { root, locations } = await setupCloneWorkspace(tempDirs);

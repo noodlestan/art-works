@@ -12,3 +12,5 @@ export const DEFAULT_RECORDS_STORE_OPTIONS: FSRecordsAdapterOptions = {
 	basePath: '_records/',
 	patterns: [DEFAULT_RECORDS_PATTERN],
 };
+
+export const DEFAULT_CHECKOUT_RECORDS_PATH = 'checkouts';

@@ -18,6 +18,7 @@ const DEFAULT_CONFIG: PartialWorkspaceConfig = {
 	checkouts: { path: 'checkouts' },
 	data: {
 		store: DEFAULT_RECORDS_STORE_OPTIONS,
+		checkoutRecordsPath: 'checkouts',
 		template: '.agents/domains/workspace/templates/checkout.art.njk',
 	},
 	discover: {

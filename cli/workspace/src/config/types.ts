@@ -17,6 +17,7 @@ export interface WorkspaceConfig {
 	checkouts: { path: string };
 	data: {
 		store: FSRecordsAdapterOptions;
+		checkoutRecordsPath: string;
 		template: string;
 	};
 	discover: {

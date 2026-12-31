@@ -1,6 +1,6 @@
 import { isAbsolute, resolve } from 'node:path';
 
-import { DEFAULT_RECORDS_STORE_OPTIONS } from './constants.js';
+import { DEFAULT_CHECKOUT_RECORDS_PATH, DEFAULT_RECORDS_STORE_OPTIONS } from './constants.js';
 import { normalizeRecordPaths } from './private/normalizeRecordPaths.js';
 import type { PartialWorkspaceConfig, WorkspaceConfig } from './types.js';
 
@@ -14,6 +14,11 @@ export function defineConfig(config: PartialWorkspaceConfig): WorkspaceConfig {
 	const storeBasePath = isAbsolute(storeOptions.basePath)
 		? storeOptions.basePath
 		: resolve(rootPath, storeOptions.basePath);
+	const checkoutRecordsPathInput =
+		config.data?.checkoutRecordsPath || DEFAULT_CHECKOUT_RECORDS_PATH;
+	const checkoutRecordsPath = isAbsolute(checkoutRecordsPathInput)
+		? checkoutRecordsPathInput
+		: resolve(storeBasePath, checkoutRecordsPathInput);
 
 	return {
 		root: {
@@ -24,6 +29,7 @@ export function defineConfig(config: PartialWorkspaceConfig): WorkspaceConfig {
 		},
 		data: {
 			store: { ...storeOptions, basePath: storeBasePath },
+			checkoutRecordsPath,
 			template: checkoutTemplatePath,
 		},
 		discover: {
