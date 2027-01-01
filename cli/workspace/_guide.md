@@ -12,11 +12,10 @@ Agents SHOULD scan these files for relevant clarifications when faced with ambig
 ## Package Layout
 
 ```
-_guide.md           — this file
-_records/           — package and deployment records
+_records/        — package and deployment records
 knowledge/       — index, overview, dependencies, adr/, and design/ docs
-src/                — the CLI source (commands, config, shared, private)
-CHANGELOG.md
+src/             — the CLI source (commands, config, shared, private)
+test/            — integration tests
 ```
 
 ## Records Management
@@ -39,22 +38,9 @@ This package follows strict conventions.
 
 ::READ `../../_guide.md` for repository-wide conventions.
 
-## Workflows
-
-This CLI uses the following workflows:
-
-| Workflow / Path                                                            | Purpose                                                                                           |
-| -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| **Roadmapping** `$DOMAINS/roadmaps/workflows/roadmapping/workflow.art`     | Organize roadmap creation and maintenance.                                                        |
-| **Planning Work** `$DOMAINS/work/workflows/planning-work/workflow.art`     | Create and manage work item lifecycles, collecting operational instructions according to context. |
-| **Delegating Work** `$DOMAINS/work/workflows/delegating-work/workflow.art` | Organize work delegation to sub-agents with validation, execution, and verification.              |
-| **Executing Work** `$DOMAINS/work/workflows/executing-work/workflow.art`   | Organize work execution by sub-agents to produce completed, verified outcomes and feedback.       |
-| **Deploying** `$DOMAINS/deployments/workflows/deploying/workflow.art`      | Organizes deployment of artefacts in operations.                                                  |
-
 ### Roadmapping and Planning Work
 
-- This CLI's roadmap and backlog live in the Artificials planning checkout at `plan/art-works/cli/workspace/` (`_roadmap/`, `_backlog/`).
-- Do not add planning artefacts to this package.
+This CLI's roadmap and backlog live in the Artificials planning checkout at `plan/works/cli/workspace/` (`_roadmap/`, `_backlog/`). Do not add planning artefacts to this package.
 
 ## Operating Instructions
 

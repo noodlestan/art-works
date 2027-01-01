@@ -810,5 +810,5 @@ Which designed behaviour is actually tested (unit tests under `src/**/*.test.ts`
 ## Implementation Status
 
 - **Implemented:** `init` (create-or-refuse `.art-workspace.mts`), `clone` (all / specific / status), `sanity` (scan + `--refetch` + `--auto` workspace sync and push-ahead), `pull`, `push`, and `sync` (each with `-c` / `--all` selection and `-w, --workspace`), `checkouts run` (quoted inner command, `-c` / `--all`), `repo` (repository + package state reports), and `branch` (create/switch across checkouts), on top of the shared data model and reports.
-- **Stubbed:** `link`, `unlink`, `publish` — CLI entry points exist but only log a placeholder operation with empty package/target/version fields and print `{command} command - TODO`; the procedures and BDD above are the designed behaviour (from `artificials/plan/art-works/_roadmap/_architect.md` use cases and the pseudo contract), not yet implemented.
+- **Stubbed:** `link`, `unlink`, `publish` — CLI entry points exist but only log a placeholder operation with empty package/target/version fields and print `{command} command - TODO`; the procedures and BDD above are the designed behaviour (from `artificials/plan/works/_roadmap/_architect.md` use cases and the pseudo contract), not yet implemented.
 - **Designed only:** `links` — no CLI command exists yet; the section above is the designed behaviour.
