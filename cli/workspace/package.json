@@ -22,6 +22,17 @@
   "publishConfig": {
     "access": "public"
   },
+  "artDependencies": [
+    {
+      "type": "planning",
+      "repository": "noodlestan/artificials",
+      "url": "https://github.com/noodlestan/artificials.git",
+      "directory": "plan/works/cli/workspace",
+      "roles": [
+        "primary"
+      ]
+    }
+  ],
   "files": [
     "dist",
     "README.md",

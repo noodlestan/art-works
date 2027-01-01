@@ -71,7 +71,7 @@
       "type": "planning",
       "repository": "noodlestan/artificials",
       "url": "https://github.com/noodlestan/artificials.git",
-      "directory": "plan/art-works/",
+      "directory": "plan/works/",
       "roles": [
         "primary"
       ]

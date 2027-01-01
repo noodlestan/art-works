@@ -11,19 +11,6 @@ Tools for discovering projects, managing knowledge and context resources, and op
 - `@art-works/workspace-cli` (`cli/workspace`) — Operate and monitor multi-repository development environments.
 - `@art-board/cli` (`cli/board`) — Coordinate agent sessions around a whiteboard (POC).
 
-## Getting started
-
-### Using the Art Workspace Cli
-
-```md
-npm install -g @art-works/workspace-cli
-art-workspace-cli --help
-```
-
-## Planning
-
-Roadmaps and backlogs for Art Works live in the [artificials](https://github.com/noodlestan/artificials) planning repository (`plan/art-works/`).
-
 ## Development
 
 ### Scripts
