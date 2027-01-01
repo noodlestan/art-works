@@ -57,6 +57,17 @@ function addCheckout(
 	);
 }
 
+function reportOutput(): string {
+	return vi
+		.mocked(console.info)
+		.mock.calls.map(call => String(call[0] ?? ''))
+		.join('\n');
+}
+
+function reportRowFor(output: string, location: string): string {
+	return output.split('\n').find(line => line.includes(`checkouts/${location}`)) ?? '';
+}
+
 beforeEach(() => {
 	vi.clearAllMocks();
 	vi.spyOn(console, 'info').mockImplementation(() => {});
@@ -108,6 +119,32 @@ describe('runPull', () => {
 		await runPull(ctx, { all: true });
 
 		expect(doPullCheckout).not.toHaveBeenCalled();
+	});
+
+	it('WHEN a pull fails, the report shows the blocking state and a successful checkout shows its post-operation state', async () => {
+		const ctx = createContext(makeTempDir(tempDirs));
+		addCheckout(ctx, 'clean', ['behind']);
+		addCheckout(ctx, 'dirty', ['behind']);
+		vi.mocked(doPullCheckout).mockImplementation(async (ctx, checkout) => {
+			const failed = checkout.record.location === 'dirty';
+			const updated = {
+				...checkout,
+				scan: makeCheckoutScanFixture(failed ? ['behind', 'uncommitted'] : []),
+			};
+			ctx.store.updateCheckout(updated);
+			return failed ? null : updated;
+		});
+
+		await runPull(ctx, { all: true });
+
+		const output = reportOutput();
+		const dirtyRow = reportRowFor(output, 'dirty');
+		const cleanRow = reportRowFor(output, 'clean');
+		expect(doPullCheckout).toHaveBeenCalledTimes(2);
+		expect(dirtyRow).toContain('uncommitted files; 1 commit behind');
+		expect(dirtyRow.trimEnd().endsWith('-')).toBe(false);
+		expect(cleanRow).not.toContain('1 commit behind');
+		expect(cleanRow.trimEnd().endsWith('unknown project')).toBe(true);
 	});
 
 	it('WHEN the workspace option is selected, it pulls the workspace checkout', async () => {

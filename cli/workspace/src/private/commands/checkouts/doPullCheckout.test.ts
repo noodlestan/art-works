@@ -71,5 +71,10 @@ describe('doPullCheckout', () => {
 		expect(ctx.operations.log).toHaveBeenNthCalledWith(1, expectedPendingOp);
 		const expectedFailureOp = expect.objectContaining({ operation: 'pull', outcome: 'failure' });
 		expect(ctx.operations.log).toHaveBeenNthCalledWith(2, expectedFailureOp);
+		const refreshed = ctx.store.getCheckoutForLocation(checkout.record.location)?.scan;
+		expect(refreshed).toBeDefined();
+		expect(refreshed).not.toBe(checkout.scan);
+		expect(refreshed?.state('sync').behind).toBe(0);
+		expect(refreshed?.issues()).not.toContain('1 commit behind');
 	});
 });

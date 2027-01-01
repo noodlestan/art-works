@@ -23,6 +23,8 @@ export async function doPullCheckout(
 		return updated;
 	} catch (error) {
 		ctx.operations.log(createOperationFailure(pending, error));
+		const rescanned = await scanCheckoutState(ctx, checkout, true);
+		ctx.store.updateCheckout(rescanned);
 		return null;
 	}
 }

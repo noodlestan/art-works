@@ -61,6 +61,17 @@ function addCheckout(
 	);
 }
 
+function reportOutput(): string {
+	return vi
+		.mocked(console.info)
+		.mock.calls.map(call => String(call[0] ?? ''))
+		.join('\n');
+}
+
+function reportRowFor(output: string, location: string): string {
+	return output.split('\n').find(line => line.includes(`checkouts/${location}`)) ?? '';
+}
+
 beforeEach(() => {
 	vi.clearAllMocks();
 	vi.spyOn(console, 'info').mockImplementation(() => {});
@@ -128,6 +139,70 @@ describe('runSync', () => {
 
 		expect(doPullCheckout).toHaveBeenCalledTimes(1);
 		expect(doPushCheckout).not.toHaveBeenCalled();
+	});
+
+	it('WHEN a push is rejected, the report shows the blocking state and a successful checkout shows its post-operation state', async () => {
+		const ctx = createContext(makeTempDir(tempDirs));
+		addCheckout(ctx, 'alpha', ['behind', 'ahead']);
+		addCheckout(ctx, 'beta', ['behind', 'ahead']);
+		vi.mocked(doPullCheckout).mockImplementation(async (ctx, checkout) => {
+			const updated = {
+				...checkout,
+				scan: makeCheckoutScanFixture(checkout.record.location === 'alpha' ? ['ahead'] : []),
+			};
+			ctx.store.updateCheckout(updated);
+			return updated;
+		});
+		vi.mocked(doPushCheckout).mockImplementation(async (ctx, checkout) => {
+			const failed = checkout.record.location === 'alpha';
+			const updated = {
+				...checkout,
+				scan: makeCheckoutScanFixture(failed ? ['behind'] : []),
+			};
+			ctx.store.updateCheckout(updated);
+			return failed ? null : updated;
+		});
+
+		await runSync(ctx, { all: true });
+
+		const output = reportOutput();
+		const alphaRow = reportRowFor(output, 'alpha');
+		const betaRow = reportRowFor(output, 'beta');
+		expect(doPushCheckout).toHaveBeenCalledTimes(2);
+		expect(alphaRow).toContain('1 commit behind');
+		expect(alphaRow.trimEnd().endsWith('-')).toBe(false);
+		expect(betaRow).not.toContain('commit ahead');
+		expect(betaRow).not.toContain('commit behind');
+		expect(betaRow.trimEnd().endsWith('unknown project')).toBe(true);
+	});
+
+	it('WHEN a pull fails, the report shows the blocking state, sync skips its push, and a successful checkout shows its post-operation state', async () => {
+		const ctx = createContext(makeTempDir(tempDirs));
+		addCheckout(ctx, 'alpha', ['behind']);
+		addCheckout(ctx, 'beta', ['behind']);
+		vi.mocked(doPullCheckout).mockImplementation(async (ctx, checkout) => {
+			const failed = checkout.record.location === 'alpha';
+			const updated = {
+				...checkout,
+				scan: makeCheckoutScanFixture(failed ? ['behind', 'uncommitted'] : []),
+			};
+			ctx.store.updateCheckout(updated);
+			return failed ? null : updated;
+		});
+
+		await runSync(ctx, { all: true });
+
+		const output = reportOutput();
+		const alphaRow = reportRowFor(output, 'alpha');
+		const betaRow = reportRowFor(output, 'beta');
+		const pushedLocations = vi
+			.mocked(doPushCheckout)
+			.mock.calls.map(([, checkout]) => checkout.record.location);
+		expect(pushedLocations).toEqual(['beta']);
+		expect(alphaRow).toContain('uncommitted files; 1 commit behind');
+		expect(alphaRow.trimEnd().endsWith('-')).toBe(false);
+		expect(betaRow).not.toContain('1 commit behind');
+		expect(betaRow.trimEnd().endsWith('unknown project')).toBe(true);
 	});
 
 	it('WHEN the workspace option is absent, sync leaves the workspace root unchanged', async () => {

@@ -58,6 +58,9 @@ export async function runPull(
 		presentWorkspaceReport(ctx.workspace);
 	}
 
-	presentCheckoutReport(ctx.config, checkouts);
+	presentCheckoutReport(
+		ctx.config,
+		checkouts.map(c => ctx.store.getCheckoutForLocation(c.record.location) ?? c),
+	);
 	presentOperationsReport(ctx.operations);
 }
